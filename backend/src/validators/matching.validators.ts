@@ -7,6 +7,9 @@ export const requesterSchema = z.object({
   community: z.enum(['university', 'general']),
   universityName: z.string().nullable(),
   emailVerified: z.boolean(),
+  programmeLabel: z.string().nullable().optional(),
+  academicYear: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
 });
 
 export const createRequestSchema = z.object({

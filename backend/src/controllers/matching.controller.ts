@@ -23,6 +23,11 @@ export const getMyTravelRequest = (req: Request, res: Response) => {
   res.json({ request: matchingService.getRequestForUser(subject) });
 };
 
+export const syncRequester = (req: Request, res: Response) => {
+  const requester = assertRequester(req);
+  res.json({ request: matchingService.syncRequester(requester) });
+};
+
 export const createTravelRequest = (req: Request, res: Response) => {
   const requester = assertRequester(req);
   const request = matchingService.createRequest(requester, {

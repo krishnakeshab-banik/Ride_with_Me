@@ -12,7 +12,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'h-14 rounded-control bg-primary px-6 text-base font-semibold text-white hover:bg-primary-hover',
+  primary: 'h-14 rounded-control bg-primary px-6 text-base font-semibold text-on-primary hover:bg-primary-hover',
   secondary:
     'h-14 rounded-control border border-line bg-surface px-6 text-base font-semibold text-primary hover:bg-primary-soft',
   text: 'h-11 bg-transparent px-2 text-base font-semibold text-primary hover:text-primary-hover',

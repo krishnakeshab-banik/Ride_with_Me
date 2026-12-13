@@ -9,6 +9,7 @@ import {
   getInvitation,
   getMyTravelRequest,
   getPartner,
+  syncRequester,
   getSearch,
   listInvitations,
   sendInvitation,
@@ -30,6 +31,7 @@ export const matchingRouter = Router();
 
 matchingRouter.use(requireAuth);
 matchingRouter.get('/travel-requests/me', getMyTravelRequest);
+matchingRouter.patch('/travel-requests/me', validate(startSearchSchema), syncRequester);
 matchingRouter.post('/travel-requests', validate(createRequestSchema), createTravelRequest);
 matchingRouter.post('/searches', validate(startSearchSchema), startSearch);
 matchingRouter.get('/searches/:searchId', validate(searchParamsSchema, 'params'), getSearch);

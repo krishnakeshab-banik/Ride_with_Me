@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { MarketingLayout } from '@/components/layout/MarketingLayout';
+import AppearancePage from '@/pages/app/AppearancePage';
 import AppNotificationsPage from '@/pages/app/AppNotificationsPage';
 import CreateRequestPage from '@/pages/app/CreateRequestPage';
 import ExploreFiltersPage from '@/pages/app/ExploreFiltersPage';
@@ -12,7 +13,34 @@ import HomePage from '@/pages/app/HomePage';
 import InvitationDetailPage from '@/pages/app/InvitationDetailPage';
 import InvitationsPage from '@/pages/app/InvitationsPage';
 import PartnerProfilePage from '@/pages/app/PartnerProfilePage';
-import LaterPhasePage from '@/pages/app/LaterPhasePage';
+import ContactSharingPage from '@/pages/app/ContactSharingPage';
+import FareBreakdownPage from '@/pages/app/FareBreakdownPage';
+import FareComparePage from '@/pages/app/FareComparePage';
+import FareHandoffPage from '@/pages/app/FareHandoffPage';
+import FareSharePage from '@/pages/app/FareSharePage';
+import FareSharedPage from '@/pages/app/FareSharedPage';
+import FareSplitPage from '@/pages/app/FareSplitPage';
+import TripDetailsPage from '@/pages/app/TripDetailsPage';
+import TripPaidPage from '@/pages/app/TripPaidPage';
+import TripRatePage from '@/pages/app/TripRatePage';
+import TripsPage from '@/pages/app/TripsPage';
+import TripThanksPage from '@/pages/app/TripThanksPage';
+import GroupChatPage from '@/pages/app/GroupChatPage';
+import GroupPage from '@/pages/app/GroupPage';
+import BlockedUsersPage from '@/pages/app/BlockedUsersPage';
+import ContactSettingsPage from '@/pages/app/ContactSettingsPage';
+import DeleteAccountPage from '@/pages/app/DeleteAccountPage';
+import EditProfilePage from '@/pages/app/EditProfilePage';
+import HelpPage from '@/pages/app/HelpPage';
+import MessagesPage from '@/pages/app/MessagesPage';
+import PermissionSettingsPage from '@/pages/app/PermissionSettingsPage';
+import PersonalInfoPage from '@/pages/app/PersonalInfoPage';
+import ProfilePage from '@/pages/app/ProfilePage';
+import SavedLocationsPage from '@/pages/app/SavedLocationsPage';
+import SettingsPage from '@/pages/app/SettingsPage';
+import TermsPage from '@/pages/app/TermsPage';
+import TravelPreferencesPage from '@/pages/app/TravelPreferencesPage';
+import UniversityVerificationPage from '@/pages/app/UniversityVerificationPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import LoginOtpPage from '@/pages/auth/LoginOtpPage';
 import LandingPage from '@/pages/LandingPage';
@@ -83,18 +111,36 @@ export function AppRoutes() {
           <Route path={paths.appFilters} element={<ExploreFiltersPage />} />
           <Route path={paths.appRequest} element={<CreateRequestPage />} />
           <Route path={paths.appNotifications} element={<AppNotificationsPage />} />
-          <Route
-            path={paths.appTrips}
-            element={<LaterPhasePage title="My Trips" body="Trip screens will be built from the next set of designs." />}
-          />
-          <Route
-            path={paths.appMessages}
-            element={<LaterPhasePage title="Messages" body="Group chat will be built from the next set of designs." />}
-          />
-          <Route
-            path={paths.appProfile}
-            element={<LaterPhasePage title="Profile" body="Profile and settings will be built from the next set of designs." />}
-          />
+          <Route path={paths.appTrips} element={<TripsPage />} />
+          <Route path={paths.appTrip} element={<TripDetailsPage />} />
+          <Route path={paths.appTripSplit} element={<FareSplitPage />} />
+          <Route path={paths.appTripPaid} element={<TripPaidPage />} />
+          <Route path={paths.appTripRate} element={<TripRatePage />} />
+          <Route path={paths.appTripThanks} element={<TripThanksPage />} />
+          <Route path={paths.appGroup} element={<GroupPage />} />
+          <Route path={paths.appGroupChat} element={<GroupChatPage />} />
+          <Route path={paths.appGroupContacts} element={<ContactSharingPage />} />
+          <Route path={paths.appMessages} element={<MessagesPage />} />
+          <Route path={paths.appMessageThread} element={<GroupChatPage />} />
+          <Route path={paths.appFares} element={<FareComparePage />} />
+          <Route path={paths.appFareShare} element={<FareSharePage />} />
+          <Route path={paths.appFareShared} element={<FareSharedPage />} />
+          <Route path={paths.appFareHandoff} element={<FareHandoffPage />} />
+          <Route path={paths.appFareOption} element={<FareBreakdownPage />} />
+          <Route path={paths.appProfile} element={<ProfilePage />} />
+          <Route path={paths.appProfileEdit} element={<EditProfilePage />} />
+          <Route path={paths.appProfilePreferences} element={<TravelPreferencesPage />} />
+          <Route path={paths.appProfileLocations} element={<SavedLocationsPage />} />
+          <Route path={paths.appProfileSettings} element={<SettingsPage />} />
+          <Route path={paths.appProfileAppearance} element={<AppearancePage />} />
+          <Route path={paths.appProfilePersonal} element={<PersonalInfoPage />} />
+          <Route path={paths.appProfileVerification} element={<UniversityVerificationPage />} />
+          <Route path={paths.appProfileContacts} element={<ContactSettingsPage />} />
+          <Route path={paths.appProfilePermissions} element={<PermissionSettingsPage />} />
+          <Route path={paths.appProfileBlocked} element={<BlockedUsersPage />} />
+          <Route path={paths.appProfileHelp} element={<HelpPage />} />
+          <Route path={paths.appProfileTerms} element={<TermsPage />} />
+          <Route path={paths.appProfileDelete} element={<DeleteAccountPage />} />
         </Route>
       </Route>
     </Routes>

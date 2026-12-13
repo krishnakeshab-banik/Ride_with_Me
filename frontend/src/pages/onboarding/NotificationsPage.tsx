@@ -10,6 +10,7 @@ import { useOnboarding } from '@/context/OnboardingContext';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { paths } from '@/routes/paths';
 import { authService } from '@/services/authService';
+import { profileService } from '@/services/profileService';
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
@@ -45,6 +46,7 @@ export default function NotificationsPage() {
   const finish = async () => {
     const result = await run(draft);
     if (!result.ok) return;
+    profileService.saveFromDraft(result.data.user.id, draft);
     setSession(result.data);
     navigate(paths.signupReady, { replace: true });
   };

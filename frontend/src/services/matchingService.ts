@@ -9,6 +9,7 @@ import type {
   PartnerCandidate,
   SavedTravelRequest,
 } from '@/types/matching';
+import { PROGRAMME_OPTIONS } from '@/constants/onboarding';
 import type { SessionUser } from '@/types/onboarding';
 
 const requesterFrom = (user: SessionUser) => ({
@@ -18,11 +19,22 @@ const requesterFrom = (user: SessionUser) => ({
   community: user.community,
   universityName: user.universityName,
   emailVerified: user.emailVerified,
+  programmeLabel:
+    PROGRAMME_OPTIONS.find((option) => option.value === user.programmeLabel)?.label ?? user.programmeLabel,
+  academicYear: user.academicYear,
+  phone: user.phone,
 });
 
 export const matchingService = {
   async getMyTravelRequest(): Promise<SavedTravelRequest | null> {
     const { data } = await apiClient.get<{ request: SavedTravelRequest | null }>('/matching/travel-requests/me');
+    return data.request;
+  },
+
+  async syncProfile(user: SessionUser) {
+    const { data } = await apiClient.patch<{ request: SavedTravelRequest | null }>('/matching/travel-requests/me', {
+      requester: requesterFrom(user),
+    });
     return data.request;
   },
 

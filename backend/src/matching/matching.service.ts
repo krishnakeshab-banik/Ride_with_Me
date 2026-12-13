@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { groupService } from '../groups/group.service';
 import { AppError } from '../utils/AppError';
 import { browsePartners, findCompatiblePartners, toCandidate } from './matching.rules';
 import { matchingStore } from './matching.store';
@@ -79,7 +80,23 @@ const refreshSearch = (search: MatchSearch): MatchSearch => {
 };
 
 export const matchingService = {
-  createRequest(profile: RequesterProfile, input: Omit<TravelRequestRecord, 'id' | 'userId' | 'name' | 'photoDataUrl' | 'community' | 'universityName' | 'emailVerified' | 'createdAt'>) {
+  createRequest(
+    profile: RequesterProfile,
+    input: Omit<
+      TravelRequestRecord,
+      | 'id'
+      | 'userId'
+      | 'name'
+      | 'photoDataUrl'
+      | 'community'
+      | 'universityName'
+      | 'emailVerified'
+      | 'programmeLabel'
+      | 'academicYear'
+      | 'phone'
+      | 'createdAt'
+    >,
+  ) {
     const existing = matchingStore.requestForUser(profile.id);
     const record: TravelRequestRecord = {
       id: existing?.id ?? randomUUID(),
@@ -89,6 +106,9 @@ export const matchingService = {
       community: profile.community,
       universityName: profile.universityName,
       emailVerified: profile.emailVerified,
+      programmeLabel: profile.programmeLabel ?? null,
+      academicYear: profile.academicYear ?? null,
+      phone: profile.phone ?? null,
       pickup: input.pickup,
       destination: input.destination,
       date: input.date,
@@ -150,6 +170,22 @@ export const matchingService = {
 
   getRequestForUser(userId: string) {
     return matchingStore.requestForUser(userId) ?? null;
+  },
+
+  syncRequester(profile: RequesterProfile) {
+    const existing = matchingStore.requestForUser(profile.id);
+    if (!existing) return null;
+    return matchingStore.saveRequest({
+      ...existing,
+      name: profile.name,
+      photoDataUrl: profile.photoDataUrl,
+      community: profile.community,
+      universityName: profile.universityName,
+      emailVerified: profile.emailVerified,
+      programmeLabel: profile.programmeLabel ?? null,
+      academicYear: profile.academicYear ?? null,
+      phone: profile.phone ?? existing.phone,
+    });
   },
 
   browse(userId: string, filters: BrowseFilters) {
@@ -225,6 +261,9 @@ export const matchingService = {
     const invitation = matchingStore.getInvitation(invitationId);
     if (!invitation || invitation.toUserId !== userId) throw AppError.notFound('Invitation not found.');
     if (invitation.status !== 'pending') throw AppError.badRequest('This invitation has already been answered.');
+    if (status === 'accepted') {
+      groupService.onInvitationAccepted(invitation.fromUserId, invitation.toUserId);
+    }
     invitation.status = status;
     invitation.respondedAt = Date.now();
     return this.toInvitationView(matchingStore.saveInvitation(invitation), userId);
@@ -262,6 +301,7 @@ export const matchingService = {
       createdAt: invitation.createdAt,
       respondedAt: invitation.respondedAt,
       partner,
+      groupId: invitation.status === 'accepted' ? groupService.groupIdForUser(viewerId) : null,
     };
   },
 

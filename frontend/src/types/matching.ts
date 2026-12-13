@@ -69,6 +69,7 @@ export interface InvitationView {
   createdAt: number;
   respondedAt: number | null;
   partner: PartnerCandidate;
+  groupId: string | null;
 }
 
 export interface InvitationInbox {

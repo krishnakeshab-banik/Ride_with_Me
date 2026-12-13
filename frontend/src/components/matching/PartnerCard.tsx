@@ -115,7 +115,15 @@ export function PartnerCard({ partner, showMatchPercent = true, showProfileLink 
           </Button>
         )}
         {invitation?.status === 'accepted' ? (
-          <Button onClick={() => navigate(paths.appInvitation.replace(':invitationId', invitation.id))}>
+          <Button
+            onClick={() =>
+              navigate(
+                invitation.groupId
+                  ? paths.appGroup.replace(':groupId', invitation.groupId)
+                  : paths.appInvitation.replace(':invitationId', invitation.id),
+              )
+            }
+          >
             View match
           </Button>
         ) : (

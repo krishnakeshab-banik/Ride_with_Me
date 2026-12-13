@@ -5,6 +5,7 @@ import { devAuthApi } from '@/services/dev/devAuthApi';
 import { sessionStore } from '@/services/sessionStore';
 import { tokenStorage } from '@/services/tokenStorage';
 import type { AuthSession, OnboardingDraft } from '@/types/onboarding';
+import type { ProfileUpdate } from '@/types/profile';
 
 const requireLiveApi = () => {
   throw new ApiError(
@@ -44,6 +45,21 @@ export const authService = {
 
   async completeOnboarding(draft: OnboardingDraft): Promise<AuthSession> {
     if (env.useMockApi) return devAuthApi.completeOnboarding(draft);
+    return requireLiveApi();
+  },
+
+  async updateProfile(update: ProfileUpdate): Promise<AuthSession> {
+    if (env.useMockApi) return devAuthApi.updateProfile(update);
+    return requireLiveApi();
+  },
+
+  async updateUniversityVerification(universityId: string, email: string): Promise<AuthSession> {
+    if (env.useMockApi) return devAuthApi.updateUniversityVerification(universityId, email);
+    return requireLiveApi();
+  },
+
+  async deleteAccount(): Promise<void> {
+    if (env.useMockApi) return devAuthApi.deleteAccount();
     return requireLiveApi();
   },
 

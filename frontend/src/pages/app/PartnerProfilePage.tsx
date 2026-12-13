@@ -131,7 +131,17 @@ export default function PartnerProfilePage() {
           </section>
 
           {invitation?.status === 'accepted' ? (
-            <Button onClick={() => navigate(paths.appInvitation.replace(':invitationId', invitation.id))}>View match</Button>
+            <Button
+              onClick={() =>
+                navigate(
+                  invitation.groupId
+                    ? paths.appGroup.replace(':groupId', invitation.groupId)
+                    : paths.appInvitation.replace(':invitationId', invitation.id),
+                )
+              }
+            >
+              View match
+            </Button>
           ) : (
             <Button loading={loading} disabled={invitation?.status === 'pending'} onClick={() => void connect()}>
               {invitation?.status === 'pending' ? 'Invitation sent' : 'Connect'}

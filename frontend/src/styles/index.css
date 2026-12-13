@@ -28,12 +28,51 @@
   --color-success-soft: #dff7e9; /* measured */
   --color-danger: #b3261e;
   --color-danger-soft: #fde8e6;
+  --color-on-primary: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-map: #ece8e1;
+  --color-map-block: #d9e4d0;
+  --color-map-road: #ffffff;
+  --color-map-route: #c96a2a;
 
   /* Shape */
   --radius-card: 1.25rem;
   --radius-control: 0.875rem;
 
   --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html[data-theme='ember'] {
+  --color-primary: #ff6a00;
+  --color-primary-hover: #ff8533;
+  --color-primary-soft: #2a1408;
+  --color-primary-line: #ff6a00;
+  --color-canvas: #070707;
+  --color-surface: #121212;
+  --color-field: #1c120c;
+  --color-line: #4a2a18;
+  --color-ink: #fff6ee;
+  --color-ink-muted: #e0b08c;
+  --color-success: #ff8a1f;
+  --color-success-soft: #2c1608;
+  --color-danger: #ff5c33;
+  --color-danger-soft: #2a100a;
+  --color-on-primary: #140800;
+  --color-on-ink: #070707;
+  --color-map: #160e0a;
+  --color-map-block: #2a1810;
+  --color-map-road: #ff6a00;
+  --color-map-route: #ffb15a;
+}
+
+html[data-theme='ember'] body {
+  background-image:
+    radial-gradient(circle at top left, rgb(255 106 0 / 0.18), transparent 32%),
+    radial-gradient(circle at bottom right, rgb(255 106 0 / 0.12), transparent 28%);
+}
+
+html[data-theme='ember'] .bg-surface {
+  box-shadow: 0 0 0 1px var(--color-line), 0 16px 36px rgb(255 106 0 / 0.08);
 }
 
 @layer base {

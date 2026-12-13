@@ -5,6 +5,7 @@ import { ApiError } from '@/services/ApiError';
 import { sessionStore } from '@/services/sessionStore';
 import { tokenStorage } from '@/services/tokenStorage';
 import type { AuthSession, OnboardingDraft, SessionUser } from '@/types/onboarding';
+import type { ProfileUpdate } from '@/types/profile';
 import { isValidEmail } from '@/utils/email';
 import { isValidIndianMobile, normalisePhone } from '@/utils/phone';
 
@@ -144,4 +145,69 @@ export const devAuthApi = {
     tokenStorage.set(next.token);
     return next;
   },
+
+  async updateProfile(update: ProfileUpdate): Promise<AuthSession> {
+    await delay();
+    const session = sessionStore.getSession();
+    if (!session) throw new ApiError('UNAUTHORIZED', 'Sign in again to update your profile.', 401);
+    if (!update.firstName.trim() || !update.lastName.trim()) {
+      throw new ApiError('INVALID_NAME', 'Enter your first and last name.', 400);
+    }
+
+    const user: SessionUser = {
+      ...session.user,
+      firstName: update.firstName.trim(),
+      lastName: update.lastName.trim(),
+      photoDataUrl: update.photoDataUrl,
+      programmeLabel: session.user.community === 'university' ? update.programmeLabel : null,
+      academicYear: session.user.community === 'university' ? update.academicYear : null,
+    };
+    return persistUser(user);
+  },
+
+  async updateUniversityVerification(universityId: string, email: string): Promise<AuthSession> {
+    await delay();
+    const session = sessionStore.getSession();
+    if (!session) throw new ApiError('UNAUTHORIZED', 'Sign in again to verify your campus email.', 401);
+    const university = findUniversity(universityId);
+    if (!university) throw new ApiError('INVALID_UNIVERSITY', 'Choose a listed university.', 400);
+    if (!isValidEmail(email) || !emailMatchesUniversity(email, universityId)) {
+      throw new ApiError(
+        'UNIVERSITY_DOMAIN_MISMATCH',
+        `Use an email address ending in @${university.emailDomains[0]}.`,
+        400,
+      );
+    }
+
+    const user: SessionUser = {
+      ...session.user,
+      community: 'university',
+      universityName: university.shortName,
+      email: email.trim().toLowerCase(),
+      emailVerified: true,
+    };
+    return persistUser(user);
+  },
+
+  async deleteAccount(): Promise<void> {
+    await delay();
+    const session = sessionStore.getSession();
+    if (!session) throw new ApiError('UNAUTHORIZED', 'Sign in again to delete this account.', 401);
+    const users = sessionStore.getUsers();
+    delete users[session.user.phone];
+    sessionStore.setUsers(users);
+    tokenStorage.clear();
+    sessionStore.clearSession();
+    sessionStore.clearDraft();
+  },
+};
+
+const persistUser = (user: SessionUser): AuthSession => {
+  const next = toSession(user);
+  const users = sessionStore.getUsers();
+  users[user.phone] = user;
+  sessionStore.setUsers(users);
+  sessionStore.setSession(next);
+  tokenStorage.set(next.token);
+  return next;
 };

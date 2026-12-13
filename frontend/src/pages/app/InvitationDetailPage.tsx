@@ -64,7 +64,7 @@ export default function InvitationDetailPage() {
           </span>
           <h2 className="mt-3 text-2xl font-bold">You’re travelling together</h2>
           <p className="mt-2 text-sm text-ink-muted">
-            You and {partner.name} are matched for this ride. Group chat and fare sharing come in the next phase.
+            You and {partner.name} are matched for this ride. Coordinate the group before anyone books a cab.
           </p>
         </section>
       )}
@@ -136,7 +136,13 @@ export default function InvitationDetailPage() {
       )}
 
       {invitation?.status === 'accepted' && (
-        <Button onClick={() => navigate(paths.app)}>Continue</Button>
+        <Button
+          onClick={() =>
+            navigate(invitation.groupId ? paths.appGroup.replace(':groupId', invitation.groupId) : paths.appTrips)
+          }
+        >
+          Open travel group
+        </Button>
       )}
 
       {invitation?.status === 'declined' && (

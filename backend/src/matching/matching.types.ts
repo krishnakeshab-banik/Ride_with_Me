@@ -19,6 +19,9 @@ export interface RequesterProfile {
   community: CommunityKind;
   universityName: string | null;
   emailVerified: boolean;
+  programmeLabel?: string | null;
+  academicYear?: string | null;
+  phone?: string | null;
 }
 
 export interface TravelRequestRecord {
@@ -29,6 +32,9 @@ export interface TravelRequestRecord {
   community: CommunityKind;
   universityName: string | null;
   emailVerified: boolean;
+  programmeLabel: string | null;
+  academicYear: string | null;
+  phone: string | null;
   pickup: string;
   destination: string;
   date: string;
@@ -102,4 +108,5 @@ export interface InvitationView {
   createdAt: number;
   respondedAt: number | null;
   partner: PartnerCandidate;
+  groupId: string | null;
 }

@@ -1,6 +1,13 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { authService } from '@/services/authService';
+import { tokenStorage } from '@/services/tokenStorage';
 import type { AuthSession, SessionUser } from '@/types/onboarding';
+
+const restoreSession = (): AuthSession | null => {
+  const session = authService.getSession();
+  if (session?.token && !tokenStorage.get()) tokenStorage.set(session.token);
+  return session;
+};
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -12,7 +19,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSessionState] = useState<AuthSession | null>(() => authService.getSession());
+  const [session, setSessionState] = useState<AuthSession | null>(restoreSession);
 
   const value = useMemo<AuthContextValue>(
     () => ({

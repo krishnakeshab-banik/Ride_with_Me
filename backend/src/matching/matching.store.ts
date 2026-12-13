@@ -1,3 +1,4 @@
+import { groupStore } from '../groups/group.store';
 import type { InvitationRecord, MatchSearch, TravelRequestRecord } from './matching.types';
 
 const requests = new Map<string, TravelRequestRecord>();
@@ -44,5 +45,6 @@ export const matchingStore = {
     requests.clear();
     searches.clear();
     invitations.clear();
+    groupStore.reset();
   },
 };

@@ -1,15 +1,47 @@
 import { Bell, Inbox } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 import { paths } from '@/routes/paths';
+import { cn } from '@/utils/cn';
 import { AppNav } from './AppNav';
+
+const NAV_RAIL_KEY = 'rwm.navRail';
+
+const readRailPreference = (): boolean => {
+  try {
+    return localStorage.getItem(NAV_RAIL_KEY) === 'expanded';
+  } catch {
+    return false;
+  }
+};
 
 export function AppLayout() {
   const location = useLocation();
   const { user } = useAuth();
+  const { theme } = useTheme();
   const name = user ? `${user.firstName} ${user.lastName}`.trim() : 'Student';
+  const [railExpanded, setRailExpanded] = useState(readRailPreference);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme === 'ember' ? 'dark' : 'light';
+    return () => {
+      document.documentElement.dataset.theme = 'day';
+      document.documentElement.style.colorScheme = 'light';
+    };
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NAV_RAIL_KEY, railExpanded ? 'expanded' : 'collapsed');
+    } catch {
+      // Preference stays in memory when storage is unavailable.
+    }
+  }, [railExpanded]);
 
   return (
     <div className="min-h-dvh bg-canvas pb-28 lg:pb-0">
@@ -40,11 +72,16 @@ export function AppLayout() {
       </header>
 
       <div className="flex min-h-[calc(100dvh-4rem)]">
-        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-64 shrink-0 border-r border-line bg-surface lg:block">
-          <AppNav variant="side" />
+        <aside
+          className={cn(
+            'sticky top-16 z-30 hidden h-[calc(100dvh-4rem)] shrink-0 overflow-visible border-r border-line bg-surface transition-[width] duration-200 lg:block',
+            railExpanded ? 'w-[13.75rem]' : 'w-[5rem]',
+          )}
+        >
+          <AppNav variant="side" expanded={railExpanded} onToggle={() => setRailExpanded((value) => !value)} />
         </aside>
-        <main key={location.pathname} className="page-enter min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">
+        <main key={location.pathname} className="page-enter min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-7xl">
             <Outlet />
           </div>
         </main>

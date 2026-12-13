@@ -200,7 +200,7 @@ export default function BrowsePartnersPage() {
         </div>
       ) : (
         <div className="grid gap-4">
-          <div className="relative min-h-80 overflow-hidden rounded-card bg-[#e7efe4] p-4">
+          <div className="relative min-h-80 overflow-hidden rounded-card bg-map p-4">
             <p className="text-sm text-ink-muted">Select a marker to review a travel partner returned by the matching service.</p>
             <div className="relative mt-4 h-64">
               {partners.map((partner, index) => (
@@ -209,7 +209,7 @@ export default function BrowsePartnersPage() {
                   type="button"
                   onClick={() => setSelectedId(partner.requestId)}
                   className={cn(
-                    'pop-in absolute rounded-full px-3 py-1 text-xs font-semibold text-white',
+                    'pop-in absolute rounded-full px-3 py-1 text-xs font-semibold text-on-primary',
                     selected?.requestId === partner.requestId ? 'bg-success' : 'bg-primary',
                   )}
                   style={{ left: `${12 + ((index * 21) % 70)}%`, top: `${18 + ((index * 19) % 55)}%` }}
