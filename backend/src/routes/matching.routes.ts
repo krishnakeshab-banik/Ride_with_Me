@@ -1,0 +1,44 @@
+import { Router } from 'express';
+import {
+  acceptInvitation,
+  browsePartners,
+  cancelSearch,
+  continueSearch,
+  createTravelRequest,
+  declineInvitation,
+  getInvitation,
+  getMyTravelRequest,
+  getPartner,
+  getSearch,
+  listInvitations,
+  sendInvitation,
+  startSearch,
+} from '../controllers/matching.controller';
+import { requireAuth } from '../middleware/requireAuth';
+import { validate } from '../middleware/validate';
+import {
+  browseQuerySchema,
+  createRequestSchema,
+  invitationParamsSchema,
+  invitationSchema,
+  partnerParamsSchema,
+  searchParamsSchema,
+  startSearchSchema,
+} from '../validators/matching.validators';
+
+export const matchingRouter = Router();
+
+matchingRouter.use(requireAuth);
+matchingRouter.get('/travel-requests/me', getMyTravelRequest);
+matchingRouter.post('/travel-requests', validate(createRequestSchema), createTravelRequest);
+matchingRouter.post('/searches', validate(startSearchSchema), startSearch);
+matchingRouter.get('/searches/:searchId', validate(searchParamsSchema, 'params'), getSearch);
+matchingRouter.post('/searches/:searchId/continue', validate(searchParamsSchema, 'params'), continueSearch);
+matchingRouter.post('/searches/:searchId/cancel', validate(searchParamsSchema, 'params'), cancelSearch);
+matchingRouter.get('/partners', validate(browseQuerySchema, 'query'), browsePartners);
+matchingRouter.get('/partners/:requestId', validate(partnerParamsSchema, 'params'), getPartner);
+matchingRouter.get('/invitations', listInvitations);
+matchingRouter.post('/invitations', validate(invitationSchema), sendInvitation);
+matchingRouter.get('/invitations/:invitationId', validate(invitationParamsSchema, 'params'), getInvitation);
+matchingRouter.post('/invitations/:invitationId/accept', validate(invitationParamsSchema, 'params'), acceptInvitation);
+matchingRouter.post('/invitations/:invitationId/decline', validate(invitationParamsSchema, 'params'), declineInvitation);

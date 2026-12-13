@@ -1,0 +1,193 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/space-grotesk';
+
+/*
+ * Ride With Me design tokens, derived from the supplied mobile designs.
+ * Colours marked "measured" were sampled from the screenshots; the rest are
+ * visual estimates to be refined against full-resolution assets.
+ */
+@theme {
+  /* Brand */
+  --color-primary: #ac4000; /* measured */
+  --color-primary-hover: #8f3500;
+  --color-primary-soft: #fef0e5; /* measured */
+  --color-primary-line: #f1c4a6;
+
+  /* Surfaces */
+  --color-canvas: #f9f8f4; /* measured */
+  --color-surface: #ffffff;
+  --color-field: #f3f1ed; /* measured: input fill */
+  --color-line: #ece7e1;
+
+  /* Text */
+  --color-ink: #2a2522;
+  --color-ink-muted: #7d6b60;
+
+  /* Status */
+  --color-success: #1a7f45;
+  --color-success-soft: #dff7e9; /* measured */
+  --color-danger: #b3261e;
+  --color-danger-soft: #fde8e6;
+
+  /* Shape */
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh bg-canvas font-sans text-ink;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  select {
+    appearance: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes radar-wave {
+  from {
+    transform: scale(0.35);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.radar-wave {
+  animation: radar-wave 2.2s ease-out infinite;
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.page-enter {
+  animation: page-enter 280ms ease-out;
+}
+
+.rise-in {
+  animation: rise-in 360ms ease-out both;
+}
+
+.route-draw {
+  stroke-dasharray: 180;
+  animation: route-draw 900ms ease-out forwards;
+}
+
+.soft-pulse {
+  animation: soft-pulse 1.6s ease-in-out infinite;
+}
+
+.pop-in {
+  animation: pop-in 240ms ease-out;
+}
+
+.shake {
+  animation: shake 360ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .pop-in,
+  .shake,
+  .rise-in,
+  .route-draw,
+  .radar-wave,
+  .soft-pulse {
+    animation: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
