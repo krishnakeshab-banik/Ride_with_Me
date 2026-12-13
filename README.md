@@ -2,7 +2,7 @@
 
 > Your Journey, Together.
 
-Ride With Me is a full-stack student mobility platform that helps college students travelling to the same destination find compatible travel partners, create travel requests, form groups, and compare estimated fares before travelling.
+Ride With Me is a full-stack student mobility platform that helps college students travelling to the same destination discover compatible travel partners and create or compare travel requests.
 
 > Ride With Me is a travel-matching platform, **not** a cab-booking application. Users still book rides and complete payments in Uber, Ola, Rapido, or another external provider app.
 
@@ -25,11 +25,10 @@ Ride With Me provides a responsive, student-oriented matching experience where u
 - create a travel request with pickup point, destination, date, departure time, seat count, and preferences;
 - automatically search for compatible partners or browse available requests;
 - filter partners by destination, date, departure time, pickup area, community, and available seats;
-- review partner profiles and send, accept, or decline invitations;
-- continue searching or cancel an active search; and
-- prepare for fare comparison and trip cost splitting in later phases.
+- review partner profiles and send, accept, or decline invitations; and
+- continue searching or cancel an active search.
 
-Matching currently considers route compatibility, pickup proximity, departure flexibility, travel date, community, available seats, and a compatibility score.
+Matching currently considers route compatibility, pickup proximity, departure flexibility, travel date, community, available seats, and a compatibility score. Cab fare comparison and shared cost calculations are planned, but are not implemented yet.
 
 ## Key Features Implemented
 
@@ -67,7 +66,7 @@ Matching currently considers route compatibility, pickup proximity, departure fl
 | Frontend discovery and travel-request UI | Done |
 | Matching and invitation UI | Done |
 | Matching and invitation REST APIs | Done |
-| Unit and API tests | Added for health, matching rules, matching service, and frontend utilities |
+| Unit and API tests | Passing: 15 backend and 12 frontend tests |
 | Database integration | Pending |
 | Production authentication and OTP provider | Pending |
 | Group management and chat | Not started |
@@ -104,10 +103,9 @@ The browser preview adapter is a development convenience. It is not a production
 
 ### Tooling
 
-- npm workspaces-style root convenience scripts
+- Independent npm applications for the frontend and backend
 - tsx for backend development
 - concurrently for combined local development
-- ESLint-free/VS Code TypeScript diagnostics as configured in the project
 
 ### Planned Integrations
 
@@ -225,6 +223,10 @@ The backend base URL in development is:
 http://localhost:5000/api
 ```
 
+System endpoint:
+
+- `GET /health`
+
 Implemented matching endpoints include:
 
 - `GET /matching/travel-requests/me`
@@ -258,7 +260,11 @@ npm --prefix backend test
 npm --prefix frontend test
 ```
 
-The project currently includes health endpoint tests, matching rule and service tests, and frontend utility tests.
+Current verified test status:
+
+- Backend: 5 test files, 15 tests passing
+- Frontend: 6 test files, 12 tests passing
+- Coverage areas: health endpoint, matching rules, matching service, and frontend utilities
 
 ## Architecture
 
