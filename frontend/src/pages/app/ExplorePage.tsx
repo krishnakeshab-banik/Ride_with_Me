@@ -1,8 +1,8 @@
-import { MapPin, Plane, Search, TrainFront, Users } from 'lucide-react';
+import { CarFront, CarTaxiFront, Filter, Plane, Search, TrainFront, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CampusTravelMap, type TravelMapMarker } from '@/components/home/CampusTravelMap';
-import { DestinationTile } from '@/components/home/DestinationTile';
+import { DestinationTile, destinationIconFor, destinationKindFor } from '@/components/home/DestinationTile';
 import { LeavingSoonList, type LeavingRide } from '@/components/home/LeavingSoonList';
 import { PartnerCard } from '@/components/matching/PartnerCard';
 import { Button } from '@/components/ui/Button';
@@ -23,7 +23,7 @@ import { formatTripDate, formatTripTime } from '@/utils/tripFormat';
 const campusActions = [
   { id: 'airport', name: 'Airport Run', detail: 'CSMIA Terminal 2', destination: 'CSMIA Terminal 2', icon: Plane, kind: 'airport' as const },
   { id: 'station', name: 'Station Run', detail: 'Dadar Station', destination: 'Dadar Station', icon: TrainFront, kind: 'station' as const },
-  { id: 'campus', name: 'Campus Rides', detail: 'Campus loop', destination: 'Campus loop', icon: Users, kind: 'campus' as const },
+  { id: 'campus', name: 'Campus Rides', detail: 'Campus loop', destination: 'Campus loop', icon: destinationIconFor('campus'), kind: 'campus' as const },
 ] as const;
 
 const emptyBrowseFilters: BrowsePartnerFilters = {
@@ -153,6 +153,12 @@ export default function ExplorePage() {
     await discoveryService.saveTravelRequest(request);
   };
 
+  const clearParam = (key: string) => {
+    const next = new URLSearchParams(params);
+    next.delete(key);
+    setParams(next);
+  };
+
   const destinationCards = useMemo(() => {
     const popular: PopularDestination[] = feed?.popularDestinations ?? [];
     if (campus) {
@@ -172,23 +178,22 @@ export default function ExplorePage() {
             name: place.name,
             detail: place.detail,
             destination: place.name,
-            icon: MapPin,
-            kind: 'place' as const,
+            icon: destinationIconFor(destinationKindFor(place.name, place.detail)),
+            kind: destinationKindFor(place.name, place.detail),
           })),
       ];
     }
-    return popular.map((place) => ({
-      id: place.id,
-      name: place.name,
-      detail: place.detail,
-      destination: place.name,
-      icon: MapPin,
-      kind: place.name.toLowerCase().includes('station')
-        ? ('station' as const)
-        : place.name.toLowerCase().includes('terminal')
-          ? ('airport' as const)
-          : ('place' as const),
-    }));
+    return popular.map((place) => {
+      const kind = destinationKindFor(place.name, place.detail);
+      return {
+        id: place.id,
+        name: place.name,
+        detail: place.detail,
+        destination: place.name,
+        icon: destinationIconFor(kind),
+        kind,
+      };
+    });
   }, [campus, feed]);
 
   const partnerCountFor = (place: string) =>
@@ -232,61 +237,158 @@ export default function ExplorePage() {
 
   const mapMarkers: TravelMapMarker[] = useMemo(() => {
     const pickups: TravelMapMarker[] = [
-      { id: 'map-main', label: 'Main Gate', kind: 'pickup', x: 16, y: 70 },
-      { id: 'map-hostel', label: 'Hostel 10', kind: 'pickup', x: 38, y: 48 },
-      { id: 'map-gate', label: 'Campus Gate', kind: 'pickup', x: 24, y: 88 },
+      { id: 'map-main', label: 'Main Gate', kind: 'pickup', x: 16, y: 24, target: feed?.pickupDefault ?? 'Main Gate', placeKind: 'campus' },
+      { id: 'map-hostel', label: 'Hostel 10', kind: 'pickup', x: 16, y: 50, target: 'Hostel 10', placeKind: 'campus' },
+      { id: 'map-gate', label: 'Campus Gate', kind: 'pickup', x: 16, y: 76, target: 'Campus Gate', placeKind: 'campus' },
     ];
     const destinations: TravelMapMarker[] = destinationCards.slice(0, 3).map((card, index) => ({
       id: `map-dest-${card.id}`,
-      label: card.detail,
+      label: card.name,
       kind: 'destination' as const,
-      x: 70 + (index % 2) * 14,
-      y: 22 + index * 20,
+      x: 80,
+      y: 24 + index * 26,
       count: partnerCountFor(card.destination) || undefined,
+      target: card.destination,
+      placeKind: card.kind,
     }));
-    const journeys: TravelMapMarker[] = leavingRides.slice(0, 3).map((ride, index) => ({
+    const journeys: TravelMapMarker[] = leavingRides.slice(0, 2).map((ride, index) => ({
       id: `map-journey-${ride.id}`,
       label: ride.destination,
       kind: 'journey' as const,
-      x: 48 + index * 12,
-      y: 42 + index * 10,
+      x: 48,
+      y: 38 + index * 24,
       count: ride.seats || undefined,
+      target: ride.destination,
+      placeKind: destinationKindFor(ride.destination),
     }));
     return [...pickups, ...destinations, ...journeys];
-  }, [destinationCards, leavingRides, openPartners]);
+  }, [destinationCards, feed?.pickupDefault, leavingRides, openPartners]);
+
+  const selectedDestination = destinationCards.find(
+    (card) => card.destination === destination || card.name === destination,
+  );
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rise-in">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Travel requests near campus</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Find your way together</h1>
-        <p className="mt-2 text-ink-muted">Browse students who posted compatible travel requests, or start an automatic search.</p>
+      <div className="rise-in rounded-card border border-line bg-surface p-5 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Travel requests near campus</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">Find your way together</h1>
+            <p className="mt-2 max-w-2xl text-ink-muted">
+              Choose a campus, station or airport route, then review students leaving in a similar window.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:w-72">
+            <Button className="h-11 text-sm" withArrow onClick={() => navigate(request ? paths.appFind : paths.appRequest)}>
+              {request ? 'Find a Partner' : 'Create request'}
+            </Button>
+            <Button className="h-11 text-sm" variant="secondary" onClick={() => navigate(paths.appPartners)}>
+              Browse Partners
+            </Button>
+          </div>
+        </div>
+
+        {request ? (
+          <div className="mt-4 grid gap-2 rounded-control bg-field px-4 py-3 sm:grid-cols-3">
+            <div>
+              <p className="text-[11px] font-medium text-ink-muted">Pickup</p>
+              <p className="mt-0.5 text-sm font-semibold">{request.pickup}</p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-ink-muted">Destination</p>
+              <p className="mt-0.5 text-sm font-semibold">{request.destination}</p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-ink-muted">Departure</p>
+              <p className="mt-0.5 text-sm font-semibold">
+                {formatTripDate(request.date)} · {formatTripTime(request.departure)}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-ink-muted">Create a travel request to compare compatible students on your route.</p>
+        )}
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {[
+            { label: 'Shared cab', detail: 'Split a cab with students on your route.', icon: CarFront },
+            { label: 'Auto', detail: 'Short rides around campus and nearby stops.', icon: CarTaxiFront },
+            { label: 'Metro and station', detail: 'Connect with travellers going to the same station.', icon: TrainFront },
+          ].map((mode) => {
+            const Icon = mode.icon;
+            return (
+              <div key={mode.label} className="rounded-control border border-line bg-canvas px-3 py-3">
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <Icon className="size-4 text-primary" aria-hidden />
+                  {mode.label}
+                </span>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">{mode.detail}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      <label className="rise-in flex h-14 items-center gap-3 rounded-control bg-field px-4">
-        <Search className="size-5 text-ink-muted" aria-hidden />
-        <input
-          value={query}
-          onChange={(event) => {
-            const next = new URLSearchParams(params);
-            if (event.target.value) next.set('q', event.target.value);
-            else next.delete('q');
-            setParams(next);
-          }}
-          placeholder="Search destination or campus"
-          className="w-full bg-transparent outline-none placeholder:text-ink-muted"
-        />
-      </label>
+      <div className="rise-in flex flex-col gap-2 sm:flex-row">
+        <label className="flex h-14 flex-1 items-center gap-3 rounded-control border border-line bg-field px-4">
+          <Search className="size-5 text-ink-muted" aria-hidden />
+          <input
+            value={query}
+            onChange={(event) => {
+              const next = new URLSearchParams(params);
+              if (event.target.value) next.set('q', event.target.value);
+              else next.delete('q');
+              setParams(next);
+            }}
+            placeholder="Search destination or campus"
+            className="w-full bg-transparent outline-none placeholder:text-ink-muted"
+          />
+        </label>
+        <Button
+          className="h-14 sm:w-36"
+          variant="secondary"
+          onClick={() => navigate(`${paths.appFilters}?${params.toString()}`)}
+        >
+          <Filter className="size-4" aria-hidden />
+          Filters
+        </Button>
+      </div>
 
-      {destination ? (
-        <p className="text-sm text-ink-muted">
-          Showing partners heading to <span className="font-semibold text-ink">{destination}</span>
-        </p>
+      {destination || query || date || transport ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {destination ? (
+            <button
+              type="button"
+              onClick={() => clearParam('destination')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-semibold text-primary"
+            >
+              {selectedDestination?.name ?? destination}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          {query ? (
+            <button
+              type="button"
+              onClick={() => clearParam('q')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium"
+            >
+              Search: {query}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          <p className="text-sm text-ink-muted">
+            {partners.length} compatible {partners.length === 1 ? 'request' : 'requests'}
+          </p>
+        </div>
       ) : null}
 
       <section className="rise-in">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{campus ? 'Campus destinations' : 'Popular destinations'}</h2>
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">{campus ? 'Campus destinations' : 'Popular destinations'}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">Pick a destination to update your request and the partner list.</p>
+          </div>
         </div>
         {destinationCards.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -297,6 +399,7 @@ export default function ExplorePage() {
                 detail={card.detail}
                 icon={card.icon}
                 kind={card.kind}
+                selected={destination === card.destination || destination === card.name}
                 partnerCount={openPartners.length > 0 ? partnerCountFor(card.destination) : undefined}
                 onSelect={() => void rememberDestination(card.destination)}
                 delayMs={160 + index * 40}
@@ -304,7 +407,7 @@ export default function ExplorePage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-card bg-surface p-4 text-sm text-ink-muted shadow-sm">
+          <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-muted shadow-sm">
             Destinations will appear here when the home feed loads.
           </p>
         )}
@@ -316,56 +419,56 @@ export default function ExplorePage() {
         onSelect={(marker) => {
           setSelectedMarker(marker.id);
           if (marker.kind === 'pickup') {
-            const pickupName = marker.label === 'Main Gate' ? (feed?.pickupDefault ?? request?.pickup ?? marker.label) : marker.label;
-            void rememberPickup(pickupName);
+            void rememberPickup(marker.target ?? marker.label);
             return;
           }
-          void rememberDestination(marker.label);
+          void rememberDestination(marker.target ?? marker.label);
         }}
       />
 
       <section className="rise-in">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{campus ? 'Leaving Soon from Campus' : 'Leaving soon'}</h2>
+        <div className="mb-3">
+          <h2 className="text-lg font-semibold">{campus ? 'Leaving soon from campus' : 'Leaving soon'}</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">Open requests and forming groups you can join from this page.</p>
         </div>
         {leavingRides.length > 0 ? (
           <LeavingSoonList rides={leavingRides} onNeedRequest={persistRequest} />
         ) : (
-          <p className="rounded-card bg-surface p-4 text-sm text-ink-muted shadow-sm">
+          <p className="rounded-card border border-line bg-surface p-4 text-sm text-ink-muted shadow-sm">
             No shared journeys are leaving soon. Find a match or browse partners to start one.
           </p>
         )}
       </section>
 
-      {!ready || loading ? (
-        <PageLoader kind="cards" label="Looking for travel requests…" />
-      ) : !request ? (
-        <p className="rounded-card bg-surface p-5 text-ink-muted shadow-sm">
-          Create a travel request to browse compatible partners.
-        </p>
-      ) : partners.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {partners.map((partner) => (
-            <PartnerCard key={partner.requestId} partner={partner} showMatchPercent={partner.matchPercent > 0} />
-          ))}
+      <section className="rise-in">
+        <div className="mb-3">
+          <h2 className="text-lg font-semibold">Compatible travel requests</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">Students whose route, date and community fit your current request.</p>
         </div>
-      ) : (
-        <p className="rounded-card bg-surface p-5 text-ink-muted shadow-sm">No compatible travel requests match this search.</p>
-      )}
+        {!ready || loading ? (
+          <PageLoader kind="cards" label="Looking for travel requests…" />
+        ) : !request ? (
+          <p className="rounded-card border border-line bg-surface p-5 text-ink-muted shadow-sm">
+            Create a travel request to browse compatible partners.
+          </p>
+        ) : partners.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {partners.map((partner) => (
+              <PartnerCard key={partner.requestId} partner={partner} showMatchPercent={partner.matchPercent > 0} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-card border border-line bg-surface p-5 text-ink-muted shadow-sm">
+            No compatible travel requests match this search.
+          </p>
+        )}
+      </section>
 
-      {error && (
+      {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
-      )}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button withArrow onClick={() => navigate(request ? paths.appFind : paths.appRequest)}>
-          {request ? 'Find a Partner' : 'Create Travel Request'}
-        </Button>
-        <Button variant="secondary" onClick={() => navigate(paths.appPartners)}>
-          Find Partners
-        </Button>
-      </div>
+      ) : null}
     </div>
   );
 }

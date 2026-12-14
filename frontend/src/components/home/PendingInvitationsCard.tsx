@@ -10,6 +10,7 @@ import { toApiError } from '@/services/ApiError';
 import type { AppNotification } from '@/types/discovery';
 import type { InvitationView } from '@/types/matching';
 import type { ActivityTarget } from '@/utils/homeActivity';
+import { formatTripDate, formatTripTime } from '@/utils/tripFormat';
 
 interface PendingInvitationsCardProps {
   invitations: InvitationView[];
@@ -32,13 +33,15 @@ export function PendingInvitationsCard({
 }: PendingInvitationsCardProps) {
   const navigate = useNavigate();
   const [busyId, setBusyId] = useState<string>();
+  const [busyAction, setBusyAction] = useState<'accept' | 'decline'>();
   const [error, setError] = useState<string>();
   const pending = invitations.filter((invitation) => invitation.direction === 'received' && invitation.status === 'pending');
-  const combined = activity !== undefined;
+  const invitation = pending[0];
   const recentActivity = activity?.slice(0, 2) ?? [];
 
   const respond = async (invitationId: string, action: 'accept' | 'decline') => {
     setBusyId(invitationId);
+    setBusyAction(action);
     setError(undefined);
     try {
       const next =
@@ -50,17 +53,12 @@ export function PendingInvitationsCard({
       setError(toApiError(caught).message);
     } finally {
       setBusyId(undefined);
+      setBusyAction(undefined);
     }
   };
 
   return (
-    <HomePanel
-      title={combined ? 'Invitations & activity' : 'Pending invitations'}
-      actionLabel="See all"
-      actionTo={combined ? paths.appNotifications : paths.appInvitations}
-      delayMs={110}
-      className={combined ? 'min-h-0' : undefined}
-    >
+    <HomePanel title="Pending invitations" actionLabel="View All" actionTo={paths.appInvitations} delayMs={110}>
       {loading ? (
         <div role="status" aria-label="Loading invitations…">
           <SkeletonGroup kind="list" />
@@ -69,44 +67,62 @@ export function PendingInvitationsCard({
         <p className="text-sm text-ink-muted">Invitations could not load.</p>
       ) : (
         <div className="flex flex-col gap-2">
-          <Link to={paths.appInvitations} className="text-sm font-semibold text-ink transition hover:text-primary">
+          <p className="text-sm font-semibold">
             {pending.length} pending {pending.length === 1 ? 'invitation' : 'invitations'}
-          </Link>
-          {pending.slice(0, 1).map((invitation) => (
-            <div key={invitation.id} className="rounded-control bg-field px-3 py-2">
+          </p>
+          {invitation ? (
+            <div className="rounded-control bg-field px-3 py-2.5">
               <button
                 type="button"
-                className="flex w-full items-start gap-2 text-left"
+                className="flex w-full items-start gap-2.5 text-left"
                 onClick={() => navigate(paths.appInvitation.replace(':invitationId', invitation.id))}
               >
-                <Avatar name={invitation.partner.name} src={invitation.partner.photoDataUrl} className="size-8 text-xs" />
+                <Avatar name={invitation.partner.name} src={invitation.partner.photoDataUrl} className="size-9 text-xs" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{invitation.partner.name}</span>
-                  <span className="block truncate text-xs text-ink-muted">
-                    {invitation.partner.pickup} → {invitation.partner.destination}
+                  <span className="block text-sm font-semibold">{invitation.partner.name}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">{invitation.partner.destination}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">
+                    {formatTripDate(invitation.partner.date)} · {formatTripTime(invitation.partner.departure)}
                   </span>
                 </span>
               </button>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Button className="h-9 text-sm" loading={busyId === invitation.id} onClick={() => void respond(invitation.id, 'accept')}>
+                <Button
+                  className="h-9 text-sm"
+                  loading={busyId === invitation.id && busyAction === 'accept'}
+                  disabled={busyId === invitation.id}
+                  onClick={() => void respond(invitation.id, 'accept')}
+                >
                   Accept
                 </Button>
                 <Button
                   className="h-9 text-sm"
                   variant="secondary"
-                  loading={busyId === invitation.id}
+                  loading={busyId === invitation.id && busyAction === 'decline'}
+                  disabled={busyId === invitation.id}
                   onClick={() => void respond(invitation.id, 'decline')}
                 >
                   Decline
                 </Button>
               </div>
             </div>
-          ))}
+          ) : (
+            <div className="rounded-control bg-field px-3 py-3">
+              <p className="text-sm font-semibold">No pending invitations</p>
+              <p className="mt-0.5 text-xs text-ink-muted">New travel invitations will show up here.</p>
+            </div>
+          )}
         </div>
       )}
 
-      {combined ? (
+      {activity !== undefined ? (
         <div className="mt-2 min-h-0">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-ink-muted">Recent activity</p>
+            <Link to={paths.appNotifications} className="text-xs font-semibold text-primary transition hover:text-primary-hover">
+              See all
+            </Link>
+          </div>
           {activityLoading ? (
             <div role="status" aria-label="Loading activity…">
               <SkeletonGroup kind="list" />

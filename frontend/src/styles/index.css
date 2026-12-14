@@ -1,31 +1,31 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter';
 
 /*
- * Ride With Me design tokens, derived from the supplied mobile designs.
- * Colours marked "measured" were sampled from the screenshots; the rest are
- * visual estimates to be refined against full-resolution assets.
+ * Ride With Me design tokens.
+ * Day uses the warm white and orange brand palette.
+ * Dark themes share the same structure, with quiet charcoal surfaces and restrained orange light.
  */
 @theme {
   /* Brand */
-  --color-primary: #ac4000; /* measured */
-  --color-primary-hover: #8f3500;
-  --color-primary-soft: #fef0e5; /* measured */
-  --color-primary-line: #f1c4a6;
+  --color-primary: #b44508;
+  --color-primary-hover: #933808;
+  --color-primary-soft: #fff4ec;
+  --color-primary-line: #efcbb4;
 
   /* Surfaces */
-  --color-canvas: #f9f8f4; /* measured */
+  --color-canvas: #f7f4f0;
   --color-surface: #ffffff;
-  --color-field: #f3f1ed; /* measured: input fill */
-  --color-line: #ece7e1;
+  --color-field: #f1eee9;
+  --color-line: #e3ddd6;
 
   /* Text */
-  --color-ink: #2a2522;
-  --color-ink-muted: #7d6b60;
+  --color-ink: #1f1c19;
+  --color-ink-muted: #5f5852;
 
   /* Status */
-  --color-success: #1a7f45;
-  --color-success-soft: #dff7e9; /* measured */
+  --color-success: #087a3c;
+  --color-success-soft: #dff7e9;
   --color-danger: #b3261e;
   --color-danger-soft: #fde8e6;
   --color-on-primary: #ffffff;
@@ -36,127 +36,102 @@
   --color-map-route: #c96a2a;
 
   /* Shape */
-  --radius-card: 1.25rem;
-  --radius-control: 0.875rem;
+  --radius-card: 1.15rem;
+  --radius-control: 0.85rem;
 
-  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 html[data-theme='ember'] {
-  --color-primary: #ff6a00;
-  --color-primary-hover: #ff8533;
-  --color-primary-soft: #2a1408;
-  --color-primary-line: #ff6a00;
-  --color-canvas: #070707;
-  --color-surface: #121212;
-  --color-field: #1c120c;
-  --color-line: #4a2a18;
-  --color-ink: #fff6ee;
-  --color-ink-muted: #e0b08c;
-  --color-success: #ff8a1f;
-  --color-success-soft: #2c1608;
-  --color-danger: #ff5c33;
-  --color-danger-soft: #2a100a;
-  --color-on-primary: #140800;
-  --color-on-ink: #070707;
-  --color-map: #160e0a;
-  --color-map-block: #2a1810;
-  --color-map-road: #ff6a00;
-  --color-map-route: #ffb15a;
-}
-
-html[data-theme='ember'] body {
-  background-image:
-    radial-gradient(circle at top left, rgb(255 106 0 / 0.18), transparent 32%),
-    radial-gradient(circle at bottom right, rgb(255 106 0 / 0.12), transparent 28%);
-}
-
-html[data-theme='ember'] .bg-surface,
-html[data-theme='ember'] header,
-html[data-theme='ember'] aside,
-html[data-theme='ember'] nav[aria-label='App'] {
-  background-color: rgb(18 18 18 / 0.62);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-html[data-theme='ember'] .bg-surface {
-  box-shadow: 0 0 0 1px rgb(255 106 0 / 0.16), 0 16px 36px rgb(0 0 0 / 0.28);
-}
-
-html[data-theme='ember'] .bg-field {
-  background-color: rgb(28 18 12 / 0.72);
-}
-
-html[data-theme='ember'] .bg-primary-soft {
-  background-color: rgb(42 20 8 / 0.72);
+  --color-primary: #e07a2f;
+  --color-primary-hover: #ef8b42;
+  --color-primary-soft: #2a221c;
+  --color-primary-line: #5c4536;
+  --color-canvas: #161310;
+  --color-surface: #1f1b18;
+  --color-field: #28231f;
+  --color-line: #3d342d;
+  --color-ink: #f4efe9;
+  --color-ink-muted: #c2b6ac;
+  --color-success: #4caf74;
+  --color-success-soft: #1c2b24;
+  --color-danger: #e07a6c;
+  --color-danger-soft: #2c1d1a;
+  --color-on-primary: #fffaf6;
+  --color-on-ink: #161310;
+  --color-map: #221d19;
+  --color-map-block: #2c261f;
+  --color-map-road: #4a4038;
+  --color-map-route: #e07a2f;
 }
 
 html[data-theme='noir'] {
-  --color-primary: #ff6a00;
-  --color-primary-hover: #ff8533;
-  --color-primary-soft: #2a1208;
-  --color-primary-line: #ff7a1a;
-  --color-canvas: #090403;
-  --color-surface: #140c09;
-  --color-field: #1d120c;
-  --color-line: #4a2414;
-  --color-ink: #fff6ee;
-  --color-ink-muted: #e0b08c;
-  --color-success: #ff8a1f;
-  --color-success-soft: #2a160a;
-  --color-danger: #ff5c33;
-  --color-danger-soft: #2a100a;
-  --color-on-primary: #140800;
-  --color-on-ink: #090403;
-  --color-map: #140c09;
-  --color-map-block: #2a1810;
-  --color-map-road: #ff7a1a;
-  --color-map-route: #ffb15a;
+  --color-primary: #d97832;
+  --color-primary-hover: #e38845;
+  --color-primary-soft: #221c18;
+  --color-primary-line: #4e3c30;
+  --color-canvas: #10100f;
+  --color-surface: #181716;
+  --color-field: #211f1d;
+  --color-line: #34312e;
+  --color-ink: #f3f0ec;
+  --color-ink-muted: #b8b2ab;
+  --color-success: #4caf74;
+  --color-success-soft: #1a2621;
+  --color-danger: #e07a6c;
+  --color-danger-soft: #2a1c1a;
+  --color-on-primary: #fffaf6;
+  --color-on-ink: #10100f;
+  --color-map: #1a1918;
+  --color-map-block: #242220;
+  --color-map-road: #3f3b38;
+  --color-map-route: #d97832;
 }
 
+html[data-theme='ember'] body,
 html[data-theme='noir'] body {
-  background-color: #090403;
-  background-image:
-    radial-gradient(ellipse 120% 70% at 50% -4%, rgb(232 106 18 / 0.78), transparent 62%),
-    radial-gradient(circle at 50% 0%, rgb(255 168 74 / 0.34), transparent 42%),
-    radial-gradient(ellipse 80% 28% at 50% 108%, rgb(165 24 3 / 0.28), transparent 70%),
-    linear-gradient(180deg, #241006 0%, #100704 36%, #090403 100%);
+  background-color: var(--color-canvas);
+  background-image: none;
 }
 
-html[data-theme='noir'] .min-h-dvh.bg-canvas {
-  background-color: transparent;
-}
-
+html[data-theme='ember'] header,
 html[data-theme='noir'] header,
+html[data-theme='ember'] aside,
 html[data-theme='noir'] aside,
+html[data-theme='ember'] nav[aria-label='App'],
 html[data-theme='noir'] nav[aria-label='App'] {
-  background: linear-gradient(180deg, rgb(70 22 8 / 0.42), rgb(9 4 3 / 0.58));
-  border-color: rgb(255 122 26 / 0.18);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--color-surface);
+  border-color: var(--color-line);
 }
 
+html[data-theme='ember'] .bg-surface,
 html[data-theme='noir'] .bg-surface {
-  background-color: rgb(20 12 9 / 0.52);
-  box-shadow: 0 0 0 1px rgb(255 122 26 / 0.18), 0 18px 40px rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background-color: var(--color-surface);
+  border-color: var(--color-line);
+  box-shadow: none;
 }
 
+html[data-theme='ember'] .bg-field,
 html[data-theme='noir'] .bg-field {
-  background-color: rgb(29 18 12 / 0.62);
+  background-color: var(--color-field);
 }
 
+html[data-theme='ember'] .bg-primary-soft,
 html[data-theme='noir'] .bg-primary-soft {
-  background-color: rgb(42 18 8 / 0.72);
+  background-color: var(--color-primary-soft);
 }
 
-html[data-theme='ember'] .bg-map,
-html[data-theme='noir'] .bg-map {
-  background-color: rgb(20 12 9 / 0.58);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+html[data-theme='ember'] .journey-planner,
+html[data-theme='noir'] .journey-planner {
+  border: 1px solid var(--color-line);
+  box-shadow: none;
+}
+
+html[data-theme='ember'] input[type='date'],
+html[data-theme='ember'] input[type='time'],
+html[data-theme='noir'] input[type='date'],
+html[data-theme='noir'] input[type='time'] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -167,6 +142,7 @@ html[data-theme='noir'] .bg-map {
 
   body {
     @apply min-h-dvh bg-canvas font-sans text-ink;
+    line-height: 1.5;
   }
 
   #root {
@@ -404,16 +380,50 @@ html[data-theme='noir'] .bg-map {
   }
 }
 
-.intro-orb {
-  animation: intro-orb 2.1s ease-in-out infinite;
+.intro-screen {
+  animation: intro-screen 980ms ease-out both;
 }
 
-.intro-mark {
-  animation: intro-glow 2.1s ease-in-out infinite;
+.intro-brand {
+  animation: intro-brand 520ms ease-out both;
 }
 
-.intro-logo {
-  animation: intro-logo 1.2s ease-out both;
+.intro-rule {
+  animation: intro-rule 640ms ease-out 80ms both;
+}
+
+@keyframes intro-screen {
+  0% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-brand {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-rule {
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 
 .intro-split-up {
@@ -432,7 +442,7 @@ html[data-theme='noir'] .bg-map {
   background-image: linear-gradient(
     90deg,
     var(--color-field) 0%,
-    color-mix(in srgb, var(--color-primary) 28%, var(--color-field)) 48%,
+    color-mix(in srgb, var(--color-ink) 10%, var(--color-field)) 48%,
     var(--color-field) 100%
   );
   background-size: 220% 100%;
@@ -453,6 +463,10 @@ html[data-theme='noir'] .bg-map {
   animation: loader-progress 1.2s ease-in-out infinite;
 }
 
+.menu-enter {
+  animation: pop-in 160ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .pop-in,
@@ -461,6 +475,10 @@ html[data-theme='noir'] .bg-map {
   .route-draw,
   .radar-wave,
   .soft-pulse,
+  .menu-enter,
+  .intro-screen,
+  .intro-brand,
+  .intro-rule,
   .intro-orb,
   .intro-mark,
   .intro-logo,

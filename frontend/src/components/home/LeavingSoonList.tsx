@@ -1,3 +1,4 @@
+import { Clock3, MapPin, Navigation, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@/components/ui/Avatar';
@@ -56,25 +57,35 @@ export function LeavingSoonList({ rides, onNeedRequest }: LeavingSoonListProps) 
   };
 
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="grid gap-3 lg:grid-cols-2">
       {rides.map((ride) => (
-        <li key={ride.id} className="rounded-card bg-surface p-4 shadow-sm transition hover:bg-primary-soft/20">
+        <li key={ride.id} className="rounded-card border border-line bg-surface p-4 shadow-sm">
           <div className="flex items-start gap-3">
             <Avatar name={ride.name} src={ride.photoDataUrl} className="size-12 text-sm" />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <p className="font-semibold">{ride.name}</p>
-                  <p className="text-sm text-ink-muted">
-                    {ride.pickup} → {ride.destination}
+                  <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-muted">
+                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                    <span>{ride.pickup}</span>
+                  </p>
+                  <p className="mt-0.5 flex items-start gap-1.5 text-sm text-ink-muted">
+                    <Navigation className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                    <span>{ride.destination}</span>
                   </p>
                 </div>
                 <p className="shrink-0 text-sm font-semibold text-primary">Est. {formatInr(ride.estimatedShare)} / seat</p>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 {ride.verified ? <CommunityBadge kind="university" /> : <CommunityBadge kind={ride.community} />}
-                <span className="text-xs text-ink-muted">
-                  {ride.departureLabel} · {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} open
+                <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                  <Clock3 className="size-3.5" aria-hidden />
+                  {ride.departureLabel}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-field px-2 py-0.5 text-xs font-medium text-ink">
+                  <Users className="size-3.5 text-primary" aria-hidden />
+                  {ride.seats} {ride.seats === 1 ? 'seat' : 'seats'} open
                 </span>
               </div>
             </div>

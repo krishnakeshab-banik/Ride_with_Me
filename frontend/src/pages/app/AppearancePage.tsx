@@ -6,9 +6,9 @@ import { APP_THEMES } from '@/types/theme';
 import { cn } from '@/utils/cn';
 
 const preview: Record<(typeof APP_THEMES)[number]['id'], { canvas: string; surface: string; accent: string; ink: string }> = {
-  day: { canvas: '#f9f8f4', surface: '#ffffff', accent: '#ac4000', ink: '#2a2522' },
-  ember: { canvas: '#070707', surface: '#121212', accent: '#ff6a00', ink: '#fff6ee' },
-  noir: { canvas: '#090403', surface: '#140c09', accent: '#ff6a00', ink: '#fff6ee' },
+  day: { canvas: '#f7f4f0', surface: '#ffffff', accent: '#b44508', ink: '#1f1c19' },
+  ember: { canvas: '#161310', surface: '#1f1b18', accent: '#e07a2f', ink: '#f4efe9' },
+  noir: { canvas: '#10100f', surface: '#181716', accent: '#d97832', ink: '#f3f0ec' },
 };
 
 export default function AppearancePage() {
@@ -39,10 +39,7 @@ export default function AppearancePage() {
               <span
                 className="mb-4 flex h-28 flex-col justify-between rounded-control p-3"
                 style={{
-                  background:
-                    item.id === 'noir'
-                      ? 'radial-gradient(ellipse at top, #df6409 0%, #1a0b05 46%, #090403 100%)'
-                      : colors.canvas,
+                  background: colors.canvas,
                   color: colors.ink,
                 }}
               >

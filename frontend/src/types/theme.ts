@@ -8,16 +8,16 @@ export const APP_THEMES: ReadonlyArray<{
   {
     id: 'day',
     name: 'White and orange',
-    description: 'The original Ride With Me look.',
+    description: 'Warm white surfaces with a quieter orange accent.',
   },
   {
     id: 'ember',
     name: 'Orange and black',
-    description: 'A high-contrast night theme in orange and black.',
+    description: 'Warm charcoal surfaces with softened orange actions.',
   },
   {
     id: 'noir',
     name: 'Black + Orange',
-    description: 'A night theme with a warm orange glow over deep black.',
+    description: 'A deeper night theme with muted orange and readable grey text.',
   },
 ];
