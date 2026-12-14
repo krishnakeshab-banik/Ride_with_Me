@@ -5,4 +5,6 @@ export const env = {
    * Turn this off only after the real authentication APIs are provided.
    */
   useMockApi: import.meta.env.VITE_USE_MOCK_API !== 'false',
+  supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? '',
+  supabasePublishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '',
 } as const;
