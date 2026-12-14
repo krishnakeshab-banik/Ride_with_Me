@@ -33,7 +33,7 @@ export function LocationAutocomplete({
 
   return (
     <div ref={rootRef} className="relative">
-      <label htmlFor={id} className="flex items-center gap-3 rounded-control bg-field px-3 py-2.5 transition focus-within:bg-primary-soft/50">
+      <label htmlFor={id} className="flex items-center gap-2.5 rounded-control bg-field px-3 py-2 transition focus-within:bg-primary-soft/50">
         <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{label}</span>

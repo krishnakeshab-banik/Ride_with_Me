@@ -13,9 +13,15 @@ interface PartnerCardProps {
   partner: PartnerCandidate;
   showMatchPercent?: boolean;
   showProfileLink?: boolean;
+  compact?: boolean;
 }
 
-export function PartnerCard({ partner, showMatchPercent = true, showProfileLink = true }: PartnerCardProps) {
+export function PartnerCard({
+  partner,
+  showMatchPercent = true,
+  showProfileLink = true,
+  compact = false,
+}: PartnerCardProps) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<string>();
   const [loading, setLoading] = useState(false);
@@ -50,10 +56,10 @@ export function PartnerCard({ partner, showMatchPercent = true, showProfileLink 
 
   return (
     <article className="rise-in overflow-hidden rounded-card border border-line bg-surface shadow-sm">
-      <div className="p-4 sm:p-5">
+      <div className={compact ? 'p-3' : 'p-4 sm:p-5'}>
         <div className="flex items-start gap-3">
           <Link to={paths.appPartner.replace(':requestId', partner.requestId)} className="shrink-0">
-            <Avatar name={partner.name} src={partner.photoDataUrl} className="size-14 text-sm" />
+            <Avatar name={partner.name} src={partner.photoDataUrl} className={compact ? 'size-11 text-xs' : 'size-14 text-sm'} />
           </Link>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
@@ -84,7 +90,7 @@ export function PartnerCard({ partner, showMatchPercent = true, showProfileLink 
           </div>
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className={compact ? 'mt-3 grid gap-2' : 'mt-4 grid gap-2 sm:grid-cols-2'}>
           <div className="rounded-control bg-field px-3 py-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Route</p>
             <p className="mt-1 flex items-start gap-2 text-sm font-semibold">
@@ -101,21 +107,26 @@ export function PartnerCard({ partner, showMatchPercent = true, showProfileLink 
           </div>
         </div>
 
-        <p className="mt-3 text-sm text-ink-muted">
+        <p className={compact ? 'mt-2 text-xs text-ink-muted' : 'mt-3 text-sm text-ink-muted'}>
           {partner.routeCompatibility === 'same_route' ? 'Same route' : 'Similar route'} · {partner.seatsAvailable}{' '}
           {partner.seatsAvailable === 1 ? 'seat' : 'seats'} available
           {partner.pickupDistanceKm !== null ? ` · ${partner.pickupDistanceKm} km from your pickup` : ''}
         </p>
       </div>
 
-      <div className="grid gap-2 border-t border-line p-4 sm:grid-cols-2">
+      <div className={compact ? 'grid gap-2 border-t border-line p-3 sm:grid-cols-2' : 'grid gap-2 border-t border-line p-4 sm:grid-cols-2'}>
         {showProfileLink && (
-          <Button variant="secondary" onClick={() => navigate(paths.appPartner.replace(':requestId', partner.requestId))}>
+          <Button
+            className={compact ? 'h-11 text-sm' : undefined}
+            variant="secondary"
+            onClick={() => navigate(paths.appPartner.replace(':requestId', partner.requestId))}
+          >
             View Profile
           </Button>
         )}
         {invitation?.status === 'accepted' ? (
           <Button
+            className={compact ? 'h-11 text-sm' : undefined}
             onClick={() =>
               navigate(
                 invitation.groupId
@@ -127,7 +138,7 @@ export function PartnerCard({ partner, showMatchPercent = true, showProfileLink 
             View match
           </Button>
         ) : (
-          <Button loading={loading} disabled={connected} onClick={() => void connect()}>
+          <Button className={compact ? 'h-11 text-sm' : undefined} loading={loading} disabled={connected} onClick={() => void connect()}>
             {invitation?.status === 'pending' ? 'Invitation sent' : invitation?.status === 'declined' ? 'Connect again' : 'Connect'}
           </Button>
         )}

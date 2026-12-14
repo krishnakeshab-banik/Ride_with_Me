@@ -9,6 +9,7 @@ interface RadarSearchProps {
   pickup: string;
   destination: string;
   candidates: PartnerCandidate[];
+  className?: string;
 }
 
 const statusTone: Partial<Record<SearchStatus, string>> = {
@@ -19,12 +20,12 @@ const statusTone: Partial<Record<SearchStatus, string>> = {
   error: 'bg-danger-soft text-danger',
 };
 
-export function RadarSearch({ status, radiusKm, pickup, destination, candidates }: RadarSearchProps) {
+export function RadarSearch({ status, radiusKm, pickup, destination, candidates, className }: RadarSearchProps) {
   const running = isSearchRunning(status) || status === 'no_matches';
   const chip = statusTone[status] ?? 'bg-primary-soft text-primary';
 
   return (
-    <div className="relative overflow-hidden rounded-card bg-map shadow-sm">
+    <div className={cn('relative h-full overflow-hidden rounded-card bg-map shadow-sm', className)}>
       <div className="absolute inset-0">
         <div className="absolute left-[10%] top-[16%] h-20 w-28 rounded-2xl bg-map-block" />
         <div className="absolute bottom-[18%] right-[8%] h-24 w-32 rounded-2xl bg-map-block" />
@@ -43,7 +44,7 @@ export function RadarSearch({ status, radiusKm, pickup, destination, candidates 
         </svg>
       </div>
 
-      <div className="relative flex h-[22rem] items-center justify-center sm:h-[26rem]">
+      <div className="relative flex h-[18rem] items-center justify-center sm:h-[20rem] lg:h-full lg:min-h-[16rem]">
         {running &&
           [0, 1, 2].map((ring) => (
             <span

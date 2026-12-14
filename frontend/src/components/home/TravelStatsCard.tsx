@@ -1,4 +1,5 @@
 import { HomePanel } from '@/components/home/HomePanel';
+import { SkeletonGroup } from '@/components/ui/Skeleton';
 
 interface TravelStatsCardProps {
   completedRides: number;
@@ -17,13 +18,15 @@ export function TravelStatsCard({ completedRides, activeGroups, travelPartners, 
   return (
     <HomePanel title="Travel statistics" delayMs={40}>
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading statistics…</p>
+        <div role="status" aria-label="Loading statistics…">
+          <SkeletonGroup kind="stats" />
+        </div>
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {stats.map((stat) => (
-            <div key={stat.label} className="rounded-control bg-field px-2 py-3 text-center">
-              <p className="text-xl font-bold text-primary">{stat.value}</p>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{stat.label}</p>
+            <div key={stat.label} className="rounded-control bg-field px-2 py-2 text-center">
+              <p className="text-lg font-bold text-primary">{stat.value}</p>
+              <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">{stat.label}</p>
             </div>
           ))}
         </div>

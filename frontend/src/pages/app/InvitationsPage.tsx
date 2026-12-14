@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { matchingService } from '@/services/matchingService';
 import { toApiError } from '@/services/ApiError';
@@ -54,7 +55,7 @@ export default function InvitationsPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading invitations…</p>
+        <PageLoader kind="cards" label="Loading invitations…" />
       ) : items.length === 0 ? (
         <p className="rounded-card bg-surface p-5 text-ink-muted shadow-sm">
           {tab === 'received' ? 'No invitations received yet.' : 'No invitations sent yet.'}

@@ -25,10 +25,12 @@ export function AppLayout() {
   const { theme } = useTheme();
   const name = user ? `${user.firstName} ${user.lastName}`.trim() : 'Student';
   const [railExpanded, setRailExpanded] = useState(readRailPreference);
+  const homeViewport = location.pathname === paths.app;
+  const compactViewport = homeViewport || location.pathname === paths.appFind;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme === 'ember' ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = theme === 'day' ? 'light' : 'dark';
     return () => {
       document.documentElement.dataset.theme = 'day';
       document.documentElement.style.colorScheme = 'light';
@@ -80,8 +82,18 @@ export function AppLayout() {
         >
           <AppNav variant="side" expanded={railExpanded} onToggle={() => setRailExpanded((value) => !value)} />
         </aside>
-        <main key={location.pathname} className="page-enter min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-7xl">
+        <main
+          key={location.pathname}
+          className={cn(
+            'page-enter min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6',
+            homeViewport
+              ? 'lg:h-[calc(100dvh-4rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:py-2'
+              : compactViewport
+                ? 'lg:h-[calc(100dvh-4rem)] lg:overflow-hidden lg:py-3'
+                : 'lg:px-8 lg:py-8',
+          )}
+        >
+          <div className={cn('mx-auto w-full max-w-7xl', compactViewport && 'lg:h-full')}>
             <Outlet />
           </div>
         </main>

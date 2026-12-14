@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { FareOptionCard } from '@/components/fares/FareOptionCard';
 import { BackButton } from '@/components/layout/BackButton';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { TextField } from '@/components/ui/TextField';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
@@ -78,7 +79,7 @@ export default function FareComparePage() {
     navigate(paths.appFareOption.replace(':optionId', option.id));
   };
 
-  if (loading) return <p className="text-sm text-ink-muted">Loading trip details…</p>;
+  if (loading) return <PageLoader kind="detail" label="Loading trip details…" />;
 
   if (!context) {
     return (

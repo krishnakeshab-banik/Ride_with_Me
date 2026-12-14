@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { groupService } from '@/services/groupService';
@@ -62,7 +63,7 @@ export default function GroupChatPage() {
     }
   };
 
-  if (!group && !error) return <p className="text-sm text-ink-muted">Loading chat…</p>;
+  if (!group && !error) return <PageLoader kind="chat" label="Loading chat…" />;
   if (!group) {
     return (
       <p role="alert" className="text-sm text-danger">

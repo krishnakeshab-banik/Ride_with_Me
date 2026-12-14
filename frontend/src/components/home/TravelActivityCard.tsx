@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { HomePanel } from '@/components/home/HomePanel';
 import { Avatar } from '@/components/ui/Avatar';
+import { SkeletonGroup } from '@/components/ui/Skeleton';
 import { paths } from '@/routes/paths';
 import type { AppNotification } from '@/types/discovery';
 import type { ActivityTarget } from '@/utils/homeActivity';
@@ -15,7 +16,9 @@ export function TravelActivityCard({ items, loading, failed }: TravelActivityCar
   return (
     <HomePanel title="Travel activity" actionLabel="See all" actionTo={paths.appNotifications} delayMs={140}>
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading activity…</p>
+        <div role="status" aria-label="Loading activity…">
+          <SkeletonGroup kind="list" />
+        </div>
       ) : failed ? (
         <p className="text-sm text-ink-muted">Activity could not load. The rest of Home is still available.</p>
       ) : items.length === 0 ? (

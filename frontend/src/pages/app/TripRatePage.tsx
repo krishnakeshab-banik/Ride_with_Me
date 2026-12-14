@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { tripService } from '@/services/tripService';
@@ -47,7 +48,7 @@ export default function TripRatePage() {
     }
   };
 
-  if (!trip && !error) return <p className="text-sm text-ink-muted">Loading rating…</p>;
+  if (!trip && !error) return <PageLoader kind="detail" label="Loading rating…" />;
   if (!trip) {
     return (
       <p role="alert" className="text-sm text-danger">

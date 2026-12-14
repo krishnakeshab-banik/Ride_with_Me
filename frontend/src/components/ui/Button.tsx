@@ -1,5 +1,6 @@
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
+import { BrandLoader } from '@/components/ui/BrandLoader';
 import { cn } from '@/utils/cn';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text';
@@ -44,7 +45,7 @@ export function Button({
     >
       {children}
       {loading ? (
-        <Loader2 className="size-5 animate-spin" aria-hidden />
+        <BrandLoader variant="car" size="sm" />
       ) : (
         withArrow && <ArrowRight className="size-5" aria-hidden />
       )}

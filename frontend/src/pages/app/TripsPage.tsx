@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { groupService } from '@/services/groupService';
@@ -91,7 +92,7 @@ export default function TripsPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading trips…</p>
+        <PageLoader kind="cards" label="Loading trips…" />
       ) : visible.length === 0 ? (
         <section className="rounded-card bg-surface p-6 shadow-sm">
           <h2 className="text-xl font-bold">

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { IntroSplash } from '@/components/brand/IntroSplash';
 import { AuthProvider } from '@/context/AuthContext';
 import { OnboardingProvider } from '@/context/OnboardingContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -13,6 +14,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <ThemeProvider>
           <OnboardingProvider>
+            <IntroSplash />
             <AppRoutes />
           </OnboardingProvider>
         </ThemeProvider>

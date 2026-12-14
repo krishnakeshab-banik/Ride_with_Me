@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { MemberRow } from '@/components/groups/MemberRow';
 import { BackButton } from '@/components/layout/BackButton';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { fareService } from '@/services/fareService';
@@ -101,7 +102,7 @@ export default function GroupPage() {
     }
   };
 
-  if (!group && !error) return <p className="text-sm text-ink-muted">Loading group…</p>;
+  if (!group && !error) return <PageLoader kind="detail" label="Loading group…" />;
   if (!group) {
     return (
       <p role="alert" className="text-sm text-danger">

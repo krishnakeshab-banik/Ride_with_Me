@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { CommunityBadge } from '@/components/ui/CommunityBadge';
 import { paths } from '@/routes/paths';
 import { matchingService } from '@/services/matchingService';
@@ -155,7 +156,7 @@ export default function PartnerProfilePage() {
           {error}
         </p>
       )}
-      {!partner && !error && <p className="text-sm text-ink-muted">Loading partner profile…</p>}
+      {!partner && !error && <PageLoader kind="profile" label="Loading partner profile…" />}
     </div>
   );
 }

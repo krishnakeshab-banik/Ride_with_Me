@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PartnerCard } from '@/components/matching/PartnerCard';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
+import { CardSkeleton } from '@/components/ui/Skeleton';
 import { SelectField } from '@/components/ui/SelectField';
 import { TextField } from '@/components/ui/TextField';
 import { useAuth } from '@/context/AuthContext';
@@ -79,7 +81,7 @@ export default function BrowsePartnersPage() {
   const update = (patch: Partial<BrowsePartnerFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const selected = partners.find((partner) => partner.requestId === selectedId) ?? partners[0];
 
-  if (!ready) return <p className="text-sm text-ink-muted">Loading travel partners…</p>;
+  if (!ready) return <PageLoader kind="cards" label="Loading travel partners…" />;
 
   if (!request) {
     return (
@@ -181,8 +183,8 @@ export default function BrowsePartnersPage() {
 
       {loading ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="h-56 animate-pulse rounded-card bg-surface shadow-sm" />
-          <div className="h-56 animate-pulse rounded-card bg-surface shadow-sm" />
+          <CardSkeleton className="min-h-56" />
+          <CardSkeleton className="min-h-56" />
         </div>
       ) : partners.length === 0 ? (
         <section className="rounded-card bg-surface p-6 text-center shadow-sm">

@@ -4,6 +4,7 @@ import { RouteMap } from '@/components/illustrations/RouteMap';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { TextField } from '@/components/ui/TextField';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
@@ -49,7 +50,7 @@ export default function TripDetailsPage() {
     }
   };
 
-  if (!trip && !error) return <p className="text-sm text-ink-muted">Loading trip…</p>;
+  if (!trip && !error) return <PageLoader kind="detail" label="Loading trip…" />;
   if (!trip) {
     return (
       <p role="alert" className="text-sm text-danger">

@@ -14,10 +14,10 @@ interface HomePanelProps {
 export function HomePanel({ title, actionLabel, actionTo, children, className, delayMs = 0 }: HomePanelProps) {
   return (
     <section
-      className={cn('rise-in rounded-card bg-surface p-5 shadow-sm', className)}
+      className={cn('rise-in rounded-card bg-surface p-3 shadow-sm lg:p-3.5', className)}
       style={{ animationDelay: `${delayMs}ms` }}
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
         {actionLabel && actionTo ? (
           <Link to={actionTo} className="text-sm font-semibold text-primary transition hover:text-primary-hover">

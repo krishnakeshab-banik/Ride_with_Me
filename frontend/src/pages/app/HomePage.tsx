@@ -1,13 +1,10 @@
 import { MapPin, Plane, TrainFront, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CampusTravelMap, type TravelMapMarker } from '@/components/home/CampusTravelMap';
 import { DestinationTile } from '@/components/home/DestinationTile';
 import { HomeBookingCard } from '@/components/home/HomeBookingCard';
-import { LeavingSoonList, type LeavingRide } from '@/components/home/LeavingSoonList';
 import { PendingInvitationsCard } from '@/components/home/PendingInvitationsCard';
 import { RecentDestinations } from '@/components/home/RecentDestinations';
-import { TravelActivityCard } from '@/components/home/TravelActivityCard';
 import { TravelStatsCard } from '@/components/home/TravelStatsCard';
 import { UpcomingTripsCard } from '@/components/home/UpcomingTripsCard';
 import { Avatar } from '@/components/ui/Avatar';
@@ -27,9 +24,7 @@ import type { ProfileSummary } from '@/types/profile';
 import type { TripSummary } from '@/types/trip';
 import { greetingForHour } from '@/utils/greeting';
 import { resolveActivity } from '@/utils/homeActivity';
-import { estimatedSeatShare } from '@/utils/homeFare';
 import { destinationSuggestions, pickupSuggestions } from '@/utils/homePlaces';
-import { formatTripDate, formatTripTime } from '@/utils/tripFormat';
 
 const campusActions = [
   { id: 'airport', name: 'Airport Run', detail: 'CSMIA Terminal 2', destination: 'CSMIA Terminal 2', icon: Plane, kind: 'airport' as const },
@@ -79,7 +74,6 @@ export default function HomePage() {
   const [date, setDate] = useState(todayIso);
   const [departure, setDeparture] = useState('17:30');
   const [seats, setSeats] = useState(2);
-  const [selectedMarker, setSelectedMarker] = useState<string>();
   const campus = user?.community === 'university';
 
   const loadTrips = () => {
@@ -233,10 +227,10 @@ export default function HomePage() {
         .sort((left, right) => `${left.date}${left.departure}`.localeCompare(`${right.date}${right.departure}`)),
     [trips],
   );
-  const formingGroups = useMemo(() => groups.filter((group) => group.status === 'forming'), [groups]);
+
   const latestActivity = useMemo(
     () =>
-      notifications.slice(0, 4).map((item) => ({
+      notifications.slice(0, 2).map((item) => ({
         ...item,
         target: resolveActivity(item, { invitations, groups, trips }),
       })),
@@ -245,71 +239,38 @@ export default function HomePage() {
 
   const destinationCards = useMemo(() => {
     const popular: PopularDestination[] = feed?.popularDestinations ?? [];
-    const cards = campus
-      ? [
-          ...campusActions.map((action) => ({
+    const popularCards = popular.map((place) => ({
+      id: place.id,
+      name: place.name,
+      detail: place.detail,
+      destination: place.name,
+      icon: MapPin,
+      kind: place.name.toLowerCase().includes('station')
+        ? ('station' as const)
+        : place.name.toLowerCase().includes('terminal')
+          ? ('airport' as const)
+          : ('place' as const),
+    }));
+    const extras = campus
+      ? campusActions
+          .filter((action) => !popularCards.some((card) => card.destination === action.destination || card.detail === action.detail))
+          .map((action) => ({
             id: action.id,
             name: action.name,
             detail: action.detail,
             destination: action.destination,
             icon: action.icon,
             kind: action.kind,
-          })),
-          ...popular
-            .filter((place) => !campusActions.some((action) => action.destination === place.name || action.detail === place.name))
-            .map((place) => ({
-              id: place.id,
-              name: place.name,
-              detail: place.detail,
-              destination: place.name,
-              icon: MapPin,
-              kind: 'place' as const,
-            })),
-        ]
-      : popular.map((place) => ({
-          id: place.id,
-          name: place.name,
-          detail: place.detail,
-          destination: place.name,
-          icon: MapPin,
-          kind: place.name.toLowerCase().includes('station') ? ('station' as const) : place.name.toLowerCase().includes('terminal') ? ('airport' as const) : ('place' as const),
-        }));
-    return cards;
+          }))
+      : [];
+    return [...popularCards, ...extras].slice(0, 3);
   }, [campus, feed]);
 
   const partnerCountFor = (place: string) =>
-    partners.filter((partner) => partner.destination.toLowerCase().includes(place.toLowerCase()) || place.toLowerCase().includes(partner.destination.toLowerCase())).length;
-
-  const leavingRides: LeavingRide[] = useMemo(() => {
-    if (partners.length > 0) {
-      return partners.slice(0, 3).map((partner) => ({
-        id: partner.requestId,
-        name: partner.name,
-        photoDataUrl: partner.photoDataUrl,
-        pickup: partner.pickup,
-        destination: partner.destination,
-        departureLabel: `${partner.date} · ${partner.departure}`,
-        seats: partner.seatsAvailable,
-        community: partner.community,
-        verified: partner.universityVerified,
-        estimatedShare: estimatedSeatShare(partner.pickupDistanceKm ?? 12, Math.max(2, partner.seatsAvailable + 1)),
-        requestId: partner.requestId,
-      }));
-    }
-    return formingGroups.slice(0, 3).map((group) => ({
-      id: group.id,
-      name: group.name,
-      photoDataUrl: null,
-      pickup: group.pickup,
-      destination: group.destination,
-      departureLabel: `${formatTripDate(group.date)} · ${formatTripTime(group.departure)}`,
-      seats: group.seatsLeft,
-      community: campus ? 'university' : 'general',
-      verified: campus,
-      estimatedShare: estimatedSeatShare(14, Math.max(2, group.confirmedCount + group.seatsLeft)),
-      groupId: group.id,
-    }));
-  }, [campus, formingGroups, partners]);
+    partners.filter(
+      (partner) =>
+        partner.destination.toLowerCase().includes(place.toLowerCase()) || place.toLowerCase().includes(partner.destination.toLowerCase()),
+    ).length;
 
   const savedPlaces = user ? profileService.getSettings(user.id).locations : [];
   const pickupPlaces = user ? pickupSuggestions(user, savedPlaces, feed?.pickupDefault) : [];
@@ -318,31 +279,6 @@ export default function HomePage() {
     recent,
     partners.map((partner) => partner.destination),
   );
-
-  const mapMarkers: TravelMapMarker[] = useMemo(() => {
-    const pickups: TravelMapMarker[] = [
-      { id: 'map-main', label: 'Main Gate', kind: 'pickup', x: 16, y: 70 },
-      { id: 'map-hostel', label: 'Hostel 10', kind: 'pickup', x: 38, y: 48 },
-      { id: 'map-gate', label: 'Campus Gate', kind: 'pickup', x: 24, y: 88 },
-    ];
-    const destinations: TravelMapMarker[] = destinationCards.slice(0, 3).map((card, index) => ({
-      id: `map-dest-${card.id}`,
-      label: card.detail,
-      kind: 'destination' as const,
-      x: 70 + (index % 2) * 14,
-      y: 22 + index * 20,
-      count: partnerCountFor(card.destination) || undefined,
-    }));
-    const journeys: TravelMapMarker[] = leavingRides.slice(0, 3).map((ride, index) => ({
-      id: `map-journey-${ride.id}`,
-      label: ride.destination,
-      kind: 'journey' as const,
-      x: 48 + index * 12,
-      y: 42 + index * 10,
-      count: ride.seats || undefined,
-    }));
-    return [...pickups, ...destinations, ...journeys];
-  }, [destinationCards, leavingRides, partners]);
 
   if (!user) return null;
 
@@ -354,27 +290,18 @@ export default function HomePage() {
         : 'Find travellers heading your way.';
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(18.5rem,22.5rem)] lg:items-start">
-      <div className="flex min-w-0 flex-col gap-5">
-        <div className="rise-in flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-primary">{feed?.locationLabel ?? 'Nearby'}</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+    <div className="grid min-h-0 gap-3 lg:h-full lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:content-start lg:gap-3">
+      <div className="grid min-h-0 min-w-0 content-start gap-2.5">
+        <div className="rise-in flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-primary">{feed?.locationLabel ?? 'Nearby'}</p>
+            <h1 className="mt-0.5 text-2xl font-bold tracking-tight">
               {greetingForHour(new Date().getHours())}, {user.firstName}
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-ink-muted sm:text-base">{statusLine}</p>
+            <p className="mt-0.5 max-w-xl text-sm text-ink-muted">{statusLine}</p>
           </div>
-          <Avatar name={`${user.firstName} ${user.lastName}`} src={user.photoDataUrl} className="size-14 lg:hidden" />
+          <Avatar name={`${user.firstName} ${user.lastName}`} src={user.photoDataUrl} className="size-12 lg:hidden" />
         </div>
-
-        {!campus && (
-          <section className="rise-in rounded-card bg-primary-soft p-4">
-            <p className="font-semibold text-primary">General Community</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-              Personal email verified. Matches include compatible travellers across communities.
-            </p>
-          </section>
-        )}
 
         <HomeBookingCard
           pickup={pickup}
@@ -405,11 +332,9 @@ export default function HomePage() {
         />
 
         <section className="rise-in" style={{ animationDelay: '140ms' }}>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{campus ? 'Campus destinations' : 'Popular destinations'}</h2>
-          </div>
+          <h2 className="mb-2 text-sm font-semibold">Popular destinations</h2>
           {destinationCards.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {destinationCards.map((card, index) => (
                 <DestinationTile
                   key={card.id}
@@ -417,6 +342,7 @@ export default function HomePage() {
                   detail={card.detail}
                   icon={card.icon}
                   kind={card.kind}
+                  compact
                   partnerCount={partners.length > 0 ? partnerCountFor(card.destination) : undefined}
                   onSelect={() => {
                     setDestination(card.destination);
@@ -427,45 +353,14 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <p className="rounded-card bg-surface p-4 text-sm text-ink-muted shadow-sm">
+            <p className="rounded-card bg-surface p-3 text-sm text-ink-muted shadow-sm">
               Destinations will appear here when the home feed loads.
-            </p>
-          )}
-        </section>
-
-        <CampusTravelMap
-          markers={mapMarkers}
-          selectedId={selectedMarker}
-          onSelect={(marker) => {
-            setSelectedMarker(marker.id);
-            if (marker.kind === 'pickup') {
-              const pickupName =
-                marker.label === 'Main Gate' ? (feed?.pickupDefault ?? pickup) : marker.label;
-              setPickup(pickupName);
-              return;
-            }
-            setDestination(marker.label);
-            setRecent(recentDestinationStore.remember(user.id, marker.label));
-          }}
-        />
-
-        <section className="rise-in" style={{ animationDelay: '240ms' }}>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{campus ? 'Leaving Soon from Campus' : 'Leaving soon'}</h2>
-          </div>
-          {leavingRides.length > 0 ? (
-            <LeavingSoonList rides={leavingRides} onNeedRequest={persistRequest} />
-          ) : (
-            <p className="rounded-card bg-surface p-4 text-sm text-ink-muted shadow-sm">
-              {campus
-                ? 'No shared journeys are leaving soon. Find a match or browse partners to start one.'
-                : 'No shared journeys are leaving soon. Find a match or browse partners to start one.'}
             </p>
           )}
         </section>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-20">
+      <aside className="grid min-h-0 min-w-0 content-start gap-2.5">
         <TravelStatsCard
           completedRides={summary?.completedJourneys ?? 0}
           activeGroups={groups.length}
@@ -483,11 +378,13 @@ export default function HomePage() {
           invitations={invitations}
           loading={invitesLoading}
           failed={invitesFailed}
+          activity={latestActivity}
+          activityLoading={activityLoading}
+          activityFailed={activityFailed}
           onChanged={(next) =>
             setInvitations((current) => current.map((invitation) => (invitation.id === next.id ? next : invitation)))
           }
         />
-        <TravelActivityCard items={latestActivity} loading={activityLoading} failed={activityFailed} />
       </aside>
 
       {error && (

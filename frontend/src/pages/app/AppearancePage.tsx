@@ -8,6 +8,7 @@ import { cn } from '@/utils/cn';
 const preview: Record<(typeof APP_THEMES)[number]['id'], { canvas: string; surface: string; accent: string; ink: string }> = {
   day: { canvas: '#f9f8f4', surface: '#ffffff', accent: '#ac4000', ink: '#2a2522' },
   ember: { canvas: '#070707', surface: '#121212', accent: '#ff6a00', ink: '#fff6ee' },
+  noir: { canvas: '#090403', surface: '#140c09', accent: '#ff6a00', ink: '#fff6ee' },
 };
 
 export default function AppearancePage() {
@@ -37,7 +38,13 @@ export default function AppearancePage() {
             >
               <span
                 className="mb-4 flex h-28 flex-col justify-between rounded-control p-3"
-                style={{ background: colors.canvas, color: colors.ink }}
+                style={{
+                  background:
+                    item.id === 'noir'
+                      ? 'radial-gradient(ellipse at top, #df6409 0%, #1a0b05 46%, #090403 100%)'
+                      : colors.canvas,
+                  color: colors.ink,
+                }}
               >
                 <span className="h-3 w-16 rounded-full" style={{ background: colors.accent }} />
                 <span className="rounded-control px-3 py-2 text-sm font-semibold" style={{ background: colors.surface }}>

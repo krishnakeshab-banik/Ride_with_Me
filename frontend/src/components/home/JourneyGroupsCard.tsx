@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { HomePanel } from '@/components/home/HomePanel';
+import { SkeletonGroup } from '@/components/ui/Skeleton';
 import { paths } from '@/routes/paths';
 import type { ActiveGroup } from '@/types/discovery';
 import type { GroupSummary } from '@/types/group';
@@ -21,7 +22,9 @@ export function JourneyGroupsCard({ activeGroup, formingGroups, loading, failed 
   return (
     <HomePanel title="Campus journeys" actionLabel="Trips" actionTo={paths.appTrips} delayMs={200}>
       {loading ? (
-        <p className="text-sm text-ink-muted">Loading groups…</p>
+        <div role="status" aria-label="Loading groups…">
+          <SkeletonGroup kind="list" />
+        </div>
       ) : failed && !activeGroup ? (
         <p className="text-sm text-ink-muted">Groups could not load. The rest of Home is still available.</p>
       ) : (

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
 import { matchingService } from '@/services/matchingService';
 import { toApiError } from '@/services/ApiError';
@@ -40,7 +41,7 @@ export default function InvitationDetailPage() {
     }
   };
 
-  if (!invitation && !error) return <p className="text-sm text-ink-muted">Loading invitation…</p>;
+  if (!invitation && !error) return <PageLoader kind="detail" label="Loading invitation…" />;
 
   const partner = invitation?.partner;
 

@@ -2,7 +2,7 @@ import type { AppTheme } from '@/types/theme';
 
 const keyFor = (userId: string) => `rwm.theme.${userId}`;
 
-const isTheme = (value: string | null): value is AppTheme => value === 'day' || value === 'ember';
+const isTheme = (value: string | null): value is AppTheme => value === 'day' || value === 'ember' || value === 'noir';
 
 export const themeStore = {
   get(userId: string): AppTheme {

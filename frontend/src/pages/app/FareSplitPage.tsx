@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { TextField } from '@/components/ui/TextField';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
@@ -86,7 +87,7 @@ export default function FareSplitPage() {
     setNotice('If your UPI app did not open, pay the share there and then mark it paid.');
   };
 
-  if (!trip && !error) return <p className="text-sm text-ink-muted">Loading fare split…</p>;
+  if (!trip && !error) return <PageLoader kind="detail" label="Loading fare split…" />;
   if (!trip) {
     return (
       <p role="alert" className="text-sm text-danger">

@@ -71,8 +71,92 @@ html[data-theme='ember'] body {
     radial-gradient(circle at bottom right, rgb(255 106 0 / 0.12), transparent 28%);
 }
 
+html[data-theme='ember'] .bg-surface,
+html[data-theme='ember'] header,
+html[data-theme='ember'] aside,
+html[data-theme='ember'] nav[aria-label='App'] {
+  background-color: rgb(18 18 18 / 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
 html[data-theme='ember'] .bg-surface {
-  box-shadow: 0 0 0 1px var(--color-line), 0 16px 36px rgb(255 106 0 / 0.08);
+  box-shadow: 0 0 0 1px rgb(255 106 0 / 0.16), 0 16px 36px rgb(0 0 0 / 0.28);
+}
+
+html[data-theme='ember'] .bg-field {
+  background-color: rgb(28 18 12 / 0.72);
+}
+
+html[data-theme='ember'] .bg-primary-soft {
+  background-color: rgb(42 20 8 / 0.72);
+}
+
+html[data-theme='noir'] {
+  --color-primary: #ff6a00;
+  --color-primary-hover: #ff8533;
+  --color-primary-soft: #2a1208;
+  --color-primary-line: #ff7a1a;
+  --color-canvas: #090403;
+  --color-surface: #140c09;
+  --color-field: #1d120c;
+  --color-line: #4a2414;
+  --color-ink: #fff6ee;
+  --color-ink-muted: #e0b08c;
+  --color-success: #ff8a1f;
+  --color-success-soft: #2a160a;
+  --color-danger: #ff5c33;
+  --color-danger-soft: #2a100a;
+  --color-on-primary: #140800;
+  --color-on-ink: #090403;
+  --color-map: #140c09;
+  --color-map-block: #2a1810;
+  --color-map-road: #ff7a1a;
+  --color-map-route: #ffb15a;
+}
+
+html[data-theme='noir'] body {
+  background-color: #090403;
+  background-image:
+    radial-gradient(ellipse 120% 70% at 50% -4%, rgb(232 106 18 / 0.78), transparent 62%),
+    radial-gradient(circle at 50% 0%, rgb(255 168 74 / 0.34), transparent 42%),
+    radial-gradient(ellipse 80% 28% at 50% 108%, rgb(165 24 3 / 0.28), transparent 70%),
+    linear-gradient(180deg, #241006 0%, #100704 36%, #090403 100%);
+}
+
+html[data-theme='noir'] .min-h-dvh.bg-canvas {
+  background-color: transparent;
+}
+
+html[data-theme='noir'] header,
+html[data-theme='noir'] aside,
+html[data-theme='noir'] nav[aria-label='App'] {
+  background: linear-gradient(180deg, rgb(70 22 8 / 0.42), rgb(9 4 3 / 0.58));
+  border-color: rgb(255 122 26 / 0.18);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+html[data-theme='noir'] .bg-surface {
+  background-color: rgb(20 12 9 / 0.52);
+  box-shadow: 0 0 0 1px rgb(255 122 26 / 0.18), 0 18px 40px rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+html[data-theme='noir'] .bg-field {
+  background-color: rgb(29 18 12 / 0.62);
+}
+
+html[data-theme='noir'] .bg-primary-soft {
+  background-color: rgb(42 18 8 / 0.72);
+}
+
+html[data-theme='ember'] .bg-map,
+html[data-theme='noir'] .bg-map {
+  background-color: rgb(20 12 9 / 0.58);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 @layer base {
@@ -214,6 +298,161 @@ html[data-theme='ember'] .bg-surface {
   animation: shake 360ms ease-in-out;
 }
 
+@keyframes intro-orb {
+  0%,
+  100% {
+    opacity: 0.82;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+@keyframes intro-glow {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes intro-logo {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes intro-split-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-102%);
+  }
+}
+
+@keyframes intro-split-down {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(102%);
+  }
+}
+
+@keyframes intro-car {
+  from {
+    transform: translate(-20vw, -50%);
+  }
+  to {
+    transform: translate(120vw, -50%);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes loader-drive {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(108%);
+  }
+}
+
+@keyframes loader-road {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+@keyframes loader-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+.intro-orb {
+  animation: intro-orb 2.1s ease-in-out infinite;
+}
+
+.intro-mark {
+  animation: intro-glow 2.1s ease-in-out infinite;
+}
+
+.intro-logo {
+  animation: intro-logo 1.2s ease-out both;
+}
+
+.intro-split-up {
+  animation: intro-split-up 680ms cubic-bezier(0.76, 0, 0.24, 1) 1.12s both;
+}
+
+.intro-split-down {
+  animation: intro-split-down 680ms cubic-bezier(0.76, 0, 0.24, 1) 1.12s both;
+}
+
+.intro-car {
+  animation: intro-car 860ms cubic-bezier(0.4, 0, 0.2, 1) 1.18s both;
+}
+
+.skeleton-block {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-field) 0%,
+    color-mix(in srgb, var(--color-primary) 28%, var(--color-field)) 48%,
+    var(--color-field) 100%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.35s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+.loader-drive {
+  animation: loader-drive 1.4s linear infinite;
+}
+
+.loader-road {
+  background-image: repeating-linear-gradient(90deg, var(--color-primary) 0 10px, transparent 10px 18px);
+  animation: loader-road 700ms linear infinite;
+}
+
+.loader-progress {
+  animation: loader-progress 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .pop-in,
@@ -221,7 +460,17 @@ html[data-theme='ember'] .bg-surface {
   .rise-in,
   .route-draw,
   .radar-wave,
-  .soft-pulse {
+  .soft-pulse,
+  .intro-orb,
+  .intro-mark,
+  .intro-logo,
+  .intro-split-up,
+  .intro-split-down,
+  .intro-car,
+  .skeleton-block,
+  .loader-drive,
+  .loader-road,
+  .loader-progress {
     animation: none;
   }
 

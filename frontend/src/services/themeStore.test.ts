@@ -31,4 +31,10 @@ describe('theme store', () => {
     expect(themeStore.get('user-1')).toBe('ember');
     expect(themeStore.get('user-2')).toBe('day');
   });
+
+  it('remembers the black plus orange theme for one student', () => {
+    themeStore.set('user-1', 'noir');
+    expect(themeStore.get('user-1')).toBe('noir');
+    expect(themeStore.get('user-2')).toBe('day');
+  });
 });

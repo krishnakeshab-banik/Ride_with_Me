@@ -43,9 +43,9 @@ export function HomeBookingCard({
   onBrowse,
 }: HomeBookingCardProps) {
   return (
-    <section className="rise-in rounded-card bg-surface p-4 shadow-sm sm:p-5" style={{ animationDelay: '80ms' }}>
+    <section className="rise-in rounded-card bg-surface p-3 shadow-sm" style={{ animationDelay: '80ms' }}>
       <p className="text-xs font-semibold uppercase tracking-widest text-ink-muted">Plan a shared journey</p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(8.5rem,0.85fr)_minmax(7.5rem,0.75fr)_auto]">
         <LocationAutocomplete
           label="Pickup"
           value={pickup}
@@ -60,9 +60,7 @@ export function HomeBookingCard({
           suggestions={destinationPlaces}
           onChange={onDestination}
         />
-      </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <label className="rounded-control bg-field px-3 py-2.5">
+        <label className="rounded-control bg-field px-3 py-2">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Date</span>
           <input
             type="date"
@@ -71,7 +69,7 @@ export function HomeBookingCard({
             className="mt-0.5 w-full bg-transparent text-sm font-medium outline-none"
           />
         </label>
-        <label className="rounded-control bg-field px-3 py-2.5">
+        <label className="rounded-control bg-field px-3 py-2">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Departure</span>
           <input
             type="time"
@@ -80,7 +78,7 @@ export function HomeBookingCard({
             className="mt-0.5 w-full bg-transparent text-sm font-medium outline-none"
           />
         </label>
-        <div className="rounded-control bg-field px-3 py-2.5">
+        <div className="rounded-control bg-field px-3 py-2">
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Seats</span>
           <div className="mt-1 flex items-center gap-2">
             <button
@@ -103,15 +101,15 @@ export function HomeBookingCard({
           </div>
         </div>
       </div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Button className="h-12 text-sm" withArrow loading={matching} onClick={onFindMatch}>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <Button className="h-11 text-sm" withArrow loading={matching} onClick={onFindMatch}>
           Find a Match
         </Button>
-        <Button className="h-12 text-sm" variant="secondary" loading={browsing} onClick={onBrowse}>
+        <Button className="h-11 text-sm" variant="secondary" loading={browsing} onClick={onBrowse}>
           Browse Partners
         </Button>
       </div>
-      <p className="mt-2 text-xs text-ink-muted">
+      <p className="mt-1.5 text-xs text-ink-muted">
         Find a Match starts an automatic search. Browse Partners lets you review available students yourself.
       </p>
       {error ? (
