@@ -112,6 +112,53 @@ export const devAuthApi = {
     assertOtp(`email:${email.toLowerCase()}`, code);
   },
 
+  async requestEmailAuthOtp(email: string, purpose: 'signup' | 'login'): Promise<void> {
+    await delay();
+    const normalised = email.trim().toLowerCase();
+    if (!isValidEmail(normalised)) {
+      throw new ApiError('INVALID_EMAIL', 'Enter a valid email address.', 400);
+    }
+    const users = sessionStore.getUsers();
+    const existing = Object.values(users).find((u) => u.email.toLowerCase() === normalised);
+    if (purpose === 'login' && !existing) {
+      throw new ApiError('ACCOUNT_NOT_FOUND', 'No account uses this email. Create an account to continue.', 404);
+    }
+    if (purpose === 'signup' && existing?.onboardingComplete) {
+      throw new ApiError('ACCOUNT_EXISTS', 'This email already has an account. Log in instead.', 409);
+    }
+    attempts.delete(`email-auth:${normalised}`);
+  },
+
+  async verifyEmailAuthOtp(email: string, code: string): Promise<AuthSession> {
+    await delay();
+    const normalised = email.trim().toLowerCase();
+    assertOtp(`email-auth:${normalised}`, code);
+    const users = sessionStore.getUsers();
+    const existing = Object.values(users).find((u) => u.email.toLowerCase() === normalised);
+    const user: SessionUser =
+      existing ??
+      ({
+        id: `user-${normalised}`,
+        phone: '',
+        firstName: '',
+        lastName: '',
+        photoDataUrl: null,
+        community: 'general',
+        universityName: null,
+        degreeLabel: null,
+        programmeLabel: null,
+        academicYear: null,
+        email: normalised,
+        emailVerified: true,
+        onboardingComplete: false,
+      } satisfies SessionUser);
+
+    const session = toSession(user);
+    tokenStorage.set(session.token);
+    sessionStore.setSession(session);
+    return session;
+  },
+
   async completeOnboarding(draft: OnboardingDraft): Promise<AuthSession> {
     await delay();
     const session = sessionStore.getSession();

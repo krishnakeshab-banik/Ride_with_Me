@@ -6,7 +6,7 @@ import { paths } from './paths';
 export function RequirePhoneVerified() {
   const { draft } = useOnboarding();
   const { user } = useAuth();
-  if (!draft.phoneVerified && !user) return <Navigate to={paths.signupPhone} replace />;
+  if (!draft.phoneVerified && !draft.emailVerified && !user) return <Navigate to={paths.signupPhone} replace />;
   return <Outlet />;
 }
 

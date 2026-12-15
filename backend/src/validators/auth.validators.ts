@@ -10,6 +10,16 @@ export const verifyPhoneOtpSchema = z.object({
   code: z.string().trim().length(6, 'Enter the 6-digit verification code.'),
 });
 
+export const requestEmailAuthOtpSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  purpose: z.enum(['signup', 'login']),
+});
+
+export const verifyEmailAuthOtpSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  code: z.string().trim().length(6, 'Enter the 6-digit verification code.'),
+});
+
 export const requestEmailOtpSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
   community: z.enum(['university', 'general']),

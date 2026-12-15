@@ -4,30 +4,32 @@ import { Link, useNavigate } from 'react-router-dom';
 import { StepScreen } from '@/components/layout/StepScreen';
 import { Button } from '@/components/ui/Button';
 import { InfoBox } from '@/components/ui/InfoBox';
-import { PhoneField } from '@/components/ui/PhoneField';
+import { TextField } from '@/components/ui/TextField';
 import { ONBOARDING_STEPS } from '@/constants/onboarding';
 import { useOnboarding } from '@/context/OnboardingContext';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { paths } from '@/routes/paths';
 import { authService } from '@/services/authService';
-import { isValidIndianMobile } from '@/utils/phone';
+import { isValidEmail } from '@/utils/email';
 
 export default function PhonePage() {
   const navigate = useNavigate();
   const { draft, updateDraft } = useOnboarding();
-  const [phone, setPhone] = useState(draft.phone);
+  const [email, setEmail] = useState(draft.generalEmail);
   const [fieldError, setFieldError] = useState<string>();
-  const { run, loading, error } = useAsyncAction(authService.requestPhoneOtp);
+  const { run, loading, error } = useAsyncAction(authService.requestEmailAuthOtp);
+  const googleAction = useAsyncAction(authService.signInWithGoogle);
 
   const submit = async () => {
-    if (!isValidIndianMobile(phone)) {
-      setFieldError('Enter a valid 10-digit mobile number.');
+    const trimmed = email.trim().toLowerCase();
+    if (!isValidEmail(trimmed)) {
+      setFieldError('Enter a valid email address.');
       return;
     }
     setFieldError(undefined);
-    const result = await run(phone, 'signup');
+    const result = await run(trimmed, 'signup');
     if (!result.ok) return;
-    updateDraft({ phone });
+    updateDraft({ generalEmail: trimmed });
     navigate(paths.signupOtp);
   };
 
@@ -37,13 +39,21 @@ export default function PhonePage() {
       progress={{ current: 1, total: ONBOARDING_STEPS }}
       icon={Shield}
       eyebrow="Let’s get you in"
-      title="What’s your phone number?"
-      description="We’ll send you a six-digit code to confirm this number."
+      title="Create your account"
+      description="Continue with Google or verify your email address with a code."
       onSubmit={() => void submit()}
       footer={
         <>
           <Button type="submit" withArrow loading={loading}>
-            Continue
+            Continue with Email
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={googleAction.loading}
+            onClick={() => void googleAction.run()}
+          >
+            Continue with Google
           </Button>
           <p className="text-center text-sm text-ink-muted">
             Already using Ride With Me?{' '}
@@ -54,9 +64,17 @@ export default function PhonePage() {
         </>
       }
     >
-      <PhoneField label="Mobile number" value={phone} onChange={setPhone} error={fieldError ?? error?.message} />
-      <InfoBox icon={Shield} title="Your number stays private">
-        Other members can’t see it unless you share it in chat.
+      <TextField
+        label="Email address"
+        type="email"
+        placeholder="you@example.com"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        error={fieldError ?? error?.message ?? googleAction.error?.message}
+      />
+      <InfoBox icon={Shield} title="Your email stays private">
+        Other members only see your verified status, not your personal email.
       </InfoBox>
     </StepScreen>
   );

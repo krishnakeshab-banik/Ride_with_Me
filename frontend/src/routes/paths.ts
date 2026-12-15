@@ -3,6 +3,7 @@ export const paths = {
   welcome: '/welcome',
   login: '/login',
   loginOtp: '/login/otp',
+  authCallback: '/auth/callback',
   signupPhone: '/signup/phone',
   signupOtp: '/signup/otp',
   signupName: '/signup/name',

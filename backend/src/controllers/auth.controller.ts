@@ -28,6 +28,26 @@ export const verifyPhoneOtp: RequestHandler = async (req, res, next) => {
   }
 };
 
+export const requestEmailAuthOtp: RequestHandler = async (req, res, next) => {
+  try {
+    const { email, purpose } = req.body as { email: string; purpose: 'signup' | 'login' };
+    await authService.requestEmailAuthOtp(email, purpose);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const verifyEmailAuthOtp: RequestHandler = async (req, res, next) => {
+  try {
+    const { email, code } = req.body as { email: string; code: string };
+    const session = await authService.verifyEmailAuthOtp(email, code);
+    res.json(session);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const requestEmailOtp: RequestHandler = async (req, res, next) => {
   try {
     const { email } = req.body as { email: string };
@@ -84,6 +104,16 @@ export const deleteAccount: RequestHandler = async (req, res, next) => {
     const { userId } = req as typeof req & AuthedRequest;
     await authService.deleteAccount(userId);
     res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getSession: RequestHandler = async (req, res, next) => {
+  try {
+    const { userId, accessToken } = req as typeof req & AuthedRequest;
+    const session = await authService.getSession(userId, accessToken);
+    res.json(session);
   } catch (err) {
     next(err);
   }
