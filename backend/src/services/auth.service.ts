@@ -1,6 +1,7 @@
-import { createClient, type User } from '@supabase/supabase-js';
-import { env } from '../config/env';
+import type { User } from '@supabase/supabase-js';
+import { isDbConnected } from '../config/db';
 import { requireSupabaseAdmin, requireSupabasePublic } from '../config/supabase';
+import { UserModel, type UserDocument } from '../models/User';
 import { AppError } from '../utils/AppError';
 
 export interface SessionUser {
@@ -68,14 +69,52 @@ const mapUser = (user: User): SessionUser => {
   };
 };
 
-const createAuthedSupabaseClient = (accessToken: string) => {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
-    throw new AppError(500, 'Supabase is not configured on the server.', 'SUPABASE_NOT_CONFIGURED');
-  }
-  return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
-  });
+const mapDbUser = (doc: UserDocument): SessionUser => ({
+  id: doc.supabaseUserId,
+  phone: doc.phone,
+  firstName: doc.firstName,
+  lastName: doc.lastName,
+  photoDataUrl: doc.photoDataUrl,
+  community: doc.community,
+  universityName: doc.universityName,
+  degreeLabel: doc.degreeLabel,
+  programmeLabel: doc.programmeLabel,
+  academicYear: doc.academicYear,
+  email: doc.email,
+  emailVerified: doc.emailVerified,
+  onboardingComplete: doc.onboardingComplete,
+});
+
+const resolveSessionUser = async (supaUser: User): Promise<SessionUser> => {
+  const mapped = mapUser(supaUser);
+  if (!isDbConnected()) return mapped;
+
+  const existing = await UserModel.findOne({ supabaseUserId: mapped.id }).lean<UserDocument | null>();
+  if (existing) return mapDbUser(existing);
+
+  const created = await UserModel.findOneAndUpdate(
+    { supabaseUserId: mapped.id },
+    {
+      $setOnInsert: {
+        supabaseUserId: mapped.id,
+        phone: mapped.phone,
+        firstName: mapped.firstName,
+        lastName: mapped.lastName,
+        photoDataUrl: mapped.photoDataUrl,
+        community: mapped.community,
+        universityName: mapped.universityName,
+        degreeLabel: mapped.degreeLabel,
+        programmeLabel: mapped.programmeLabel,
+        academicYear: mapped.academicYear,
+        email: mapped.email,
+        emailVerified: mapped.emailVerified,
+        onboardingComplete: mapped.onboardingComplete,
+      },
+    },
+    { upsert: true, new: true },
+  ).lean<UserDocument>();
+
+  return mapDbUser(created);
 };
 
 const mapSupabaseAuthError = (error: { message: string; status?: number; code?: string }, fallbackCode: string) => {
@@ -125,7 +164,7 @@ export const authService = {
 
     return {
       token: data.session.access_token,
-      user: mapUser(data.user),
+      user: await resolveSessionUser(data.user),
     };
   },
 
@@ -157,37 +196,20 @@ export const authService = {
 
     return {
       token: data.session.access_token,
-      user: mapUser(data.user),
+      user: await resolveSessionUser(data.user),
     };
   },
 
-  async requestEmailOtp(email: string, accessToken?: string): Promise<void> {
+  async requestEmailOtp(email: string): Promise<void> {
     const normalisedEmail = email.trim().toLowerCase();
-
-    if (accessToken) {
-      const userClient = createAuthedSupabaseClient(accessToken);
-      const { error } = await userClient.auth.updateUser({ email: normalisedEmail });
-      if (error) throw mapSupabaseAuthError(error, 'EMAIL_OTP_FAILED');
-      return;
-    }
-
     const supabase = requireSupabasePublic();
     const { error } = await supabase.auth.signInWithOtp({ email: normalisedEmail });
     if (error) throw mapSupabaseAuthError(error, 'EMAIL_OTP_FAILED');
   },
 
-  async verifyEmailOtp(email: string, code: string, accessToken?: string): Promise<void> {
+  async verifyEmailOtp(email: string, code: string): Promise<void> {
     const normalisedEmail = email.trim().toLowerCase();
     const supabase = requireSupabasePublic();
-
-    if (accessToken) {
-      const { error } = await supabase.auth.verifyOtp({
-        email: normalisedEmail,
-        token: code,
-        type: 'email_change',
-      });
-      if (!error) return;
-    }
 
     const { error } = await supabase.auth.verifyOtp({
       email: normalisedEmail,
@@ -253,7 +275,35 @@ export const authService = {
       throw mapSupabaseAuthError(error ?? { message: 'Could not save onboarding profile.' }, 'ONBOARDING_FAILED');
     }
 
-    return { token: accessToken, user: mapUser(data.user) };
+    const mapped = mapUser(data.user);
+    if (isDbConnected()) {
+      const saved = await UserModel.findOneAndUpdate(
+        { supabaseUserId: userId },
+        {
+          $set: {
+            phone: mapped.phone,
+            firstName: mapped.firstName,
+            lastName: mapped.lastName,
+            photoDataUrl: mapped.photoDataUrl,
+            community: mapped.community,
+            universityName: mapped.universityName,
+            degreeLabel: mapped.degreeLabel,
+            programmeLabel: mapped.programmeLabel,
+            academicYear: mapped.academicYear,
+            email: mapped.email || existingData.user.email || '',
+            emailVerified: mapped.emailVerified,
+            preferences: draft.preferences ?? existingMeta.preferences,
+            savedPlace: draft.savedPlace ?? existingMeta.savedPlace ?? null,
+            notifications: draft.notifications ?? existingMeta.notifications,
+            onboardingComplete: true,
+          },
+        },
+        { upsert: true, new: true },
+      ).lean<UserDocument>();
+      return { token: accessToken, user: mapDbUser(saved) };
+    }
+
+    return { token: accessToken, user: mapped };
   },
 
   async updateProfile(
@@ -291,7 +341,25 @@ export const authService = {
       throw mapSupabaseAuthError(error ?? { message: 'Could not update profile.' }, 'PROFILE_UPDATE_FAILED');
     }
 
-    return { token: accessToken, user: mapUser(data.user) };
+    const mapped = mapUser(data.user);
+    if (isDbConnected()) {
+      const saved = await UserModel.findOneAndUpdate(
+        { supabaseUserId: userId },
+        {
+          $set: {
+            firstName: mapped.firstName,
+            lastName: mapped.lastName,
+            photoDataUrl: mapped.photoDataUrl,
+            programmeLabel: mapped.programmeLabel,
+            academicYear: mapped.academicYear,
+          },
+        },
+        { upsert: true, new: true },
+      ).lean<UserDocument>();
+      return { token: accessToken, user: mapDbUser(saved) };
+    }
+
+    return { token: accessToken, user: mapped };
   },
 
   async updateUniversityVerification(
@@ -324,7 +392,24 @@ export const authService = {
       );
     }
 
-    return { token: accessToken, user: mapUser(data.user) };
+    const mapped = mapUser(data.user);
+    if (isDbConnected()) {
+      const saved = await UserModel.findOneAndUpdate(
+        { supabaseUserId: userId },
+        {
+          $set: {
+            community: 'university',
+            universityName: universityId,
+            email: email.trim().toLowerCase(),
+            emailVerified: true,
+          },
+        },
+        { upsert: true, new: true },
+      ).lean<UserDocument>();
+      return { token: accessToken, user: mapDbUser(saved) };
+    }
+
+    return { token: accessToken, user: mapped };
   },
 
   async deleteAccount(userId: string): Promise<void> {
@@ -332,6 +417,9 @@ export const authService = {
     const { error } = await admin.auth.admin.deleteUser(userId);
     if (error) {
       throw mapSupabaseAuthError(error, 'ACCOUNT_DELETE_FAILED');
+    }
+    if (isDbConnected()) {
+      await UserModel.deleteOne({ supabaseUserId: userId });
     }
   },
 
@@ -343,7 +431,7 @@ export const authService = {
     }
     return {
       token: accessToken,
-      user: mapUser(data.user),
+      user: await resolveSessionUser(data.user),
     };
   },
 };
