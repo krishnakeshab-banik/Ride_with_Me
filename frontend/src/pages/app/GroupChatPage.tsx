@@ -5,8 +5,10 @@ import { BackButton } from '@/components/layout/BackButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { paths } from '@/routes/paths';
+import { useAuth } from '@/context/AuthContext';
 import { toApiError } from '@/services/ApiError';
 import { groupService } from '@/services/groupService';
+import { getSocket } from '@/services/socketClient';
 import type { GroupMessageView, GroupView } from '@/types/group';
 import { formatMessageTime, formatTripTime } from '@/utils/tripFormat';
 import { cn } from '@/utils/cn';
@@ -14,6 +16,7 @@ import { cn } from '@/utils/cn';
 export default function GroupChatPage() {
   const navigate = useNavigate();
   const { groupId } = useParams();
+  const { user } = useAuth();
   const [group, setGroup] = useState<GroupView | null>(null);
   const [messages, setMessages] = useState<GroupMessageView[]>([]);
   const [draft, setDraft] = useState('');
@@ -36,14 +39,44 @@ export default function GroupChatPage() {
       }
     };
     void load();
-    const timer = window.setInterval(() => {
-      void load();
-    }, 4000);
+
+    const socket = getSocket();
+    if (!socket) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    socket.emit('group:join', groupId);
+
+    const handleGroupMessage = (payload: { groupId: string; message: GroupMessageView }) => {
+      if (payload.groupId !== groupId) return;
+      const incoming: GroupMessageView = {
+        ...payload.message,
+        mine: user ? payload.message.userId === user.id : payload.message.mine,
+      };
+      setMessages((current) =>
+        current.some((item) => item.id === incoming.id) ? current : [...current, incoming],
+      );
+    };
+
+    const handleGroupUpdated = (payload: { groupId: string }) => {
+      if (payload.groupId !== groupId) return;
+      void groupService.getGroup(groupId).then((nextGroup) => {
+        if (!cancelled) setGroup(nextGroup);
+      });
+    };
+
+    socket.on('group:message', handleGroupMessage);
+    socket.on('group:updated', handleGroupUpdated);
+
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      socket.off('group:message', handleGroupMessage);
+      socket.off('group:updated', handleGroupUpdated);
+      socket.emit('group:leave', groupId);
     };
-  }, [groupId]);
+  }, [groupId, user]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });

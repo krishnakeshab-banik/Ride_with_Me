@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AuthedRequest } from '../middleware/requireAuth';
 import { groupService } from '../groups/group.service';
+import { emitGroupMessage, emitGroupUpdated } from '../realtime/socket';
 
 const subjectOf = (req: Request) => {
   const userId = (req as Request & AuthedRequest).userId;
@@ -16,19 +17,31 @@ export const getGroup = (req: Request, res: Response) => {
 };
 
 export const confirmGroup = (req: Request, res: Response) => {
-  res.json({ group: groupService.confirmGroup(String(req.params.groupId), subjectOf(req)) });
+  const groupId = String(req.params.groupId);
+  const group = groupService.confirmGroup(groupId, subjectOf(req));
+  emitGroupUpdated(groupId);
+  res.json({ group });
 };
 
 export const updateSeats = (req: Request, res: Response) => {
-  res.json({ group: groupService.updateSeats(String(req.params.groupId), subjectOf(req), req.body.seats) });
+  const groupId = String(req.params.groupId);
+  const group = groupService.updateSeats(groupId, subjectOf(req), req.body.seats);
+  emitGroupUpdated(groupId);
+  res.json({ group });
 };
 
 export const inviteMember = (req: Request, res: Response) => {
-  res.status(201).json({ group: groupService.inviteToGroup(String(req.params.groupId), subjectOf(req), req.body.toRequestId) });
+  const groupId = String(req.params.groupId);
+  const group = groupService.inviteToGroup(groupId, subjectOf(req), req.body.toRequestId);
+  emitGroupUpdated(groupId);
+  res.status(201).json({ group });
 };
 
 export const leaveGroup = (req: Request, res: Response) => {
-  res.json(groupService.leaveGroup(String(req.params.groupId), subjectOf(req)));
+  const groupId = String(req.params.groupId);
+  const result = groupService.leaveGroup(groupId, subjectOf(req));
+  emitGroupUpdated(groupId);
+  res.json(result);
 };
 
 export const listMessages = (req: Request, res: Response) => {
@@ -36,7 +49,11 @@ export const listMessages = (req: Request, res: Response) => {
 };
 
 export const sendMessage = (req: Request, res: Response) => {
-  res.status(201).json({ messages: groupService.sendMessage(String(req.params.groupId), subjectOf(req), req.body.body) });
+  const groupId = String(req.params.groupId);
+  const messages = groupService.sendMessage(groupId, subjectOf(req), req.body.body);
+  const latest = messages.at(-1);
+  if (latest) emitGroupMessage(groupId, latest);
+  res.status(201).json({ messages });
 };
 
 export const listContacts = (req: Request, res: Response) => {
