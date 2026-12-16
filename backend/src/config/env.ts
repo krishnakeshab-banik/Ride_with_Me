@@ -16,6 +16,7 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   SUPABASE_SECRET_KEY: z.string().optional(),
+  MONGODB_URI: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

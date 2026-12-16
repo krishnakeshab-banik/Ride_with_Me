@@ -1,12 +1,6 @@
-import type { Request, RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
 import type { AuthedRequest } from '../middleware/requireAuth';
 import { authService } from '../services/auth.service';
-
-const extractBearerToken = (req: Request): string | undefined => {
-  const header = req.header('authorization');
-  if (!header?.startsWith('Bearer ') || header.length < 12) return undefined;
-  return header.slice('Bearer '.length).trim();
-};
 
 export const requestPhoneOtp: RequestHandler = async (req, res, next) => {
   try {
@@ -51,7 +45,7 @@ export const verifyEmailAuthOtp: RequestHandler = async (req, res, next) => {
 export const requestEmailOtp: RequestHandler = async (req, res, next) => {
   try {
     const { email } = req.body as { email: string };
-    await authService.requestEmailOtp(email, extractBearerToken(req));
+    await authService.requestEmailOtp(email);
     res.status(204).send();
   } catch (err) {
     next(err);
@@ -61,7 +55,7 @@ export const requestEmailOtp: RequestHandler = async (req, res, next) => {
 export const verifyEmailOtp: RequestHandler = async (req, res, next) => {
   try {
     const { email, code } = req.body as { email: string; code: string };
-    await authService.verifyEmailOtp(email, code, extractBearerToken(req));
+    await authService.verifyEmailOtp(email, code);
     res.status(204).send();
   } catch (err) {
     next(err);
