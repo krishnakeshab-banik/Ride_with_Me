@@ -4,29 +4,31 @@ import { Link, useNavigate } from 'react-router-dom';
 import { StepScreen } from '@/components/layout/StepScreen';
 import { Button } from '@/components/ui/Button';
 import { InfoBox } from '@/components/ui/InfoBox';
-import { PhoneField } from '@/components/ui/PhoneField';
+import { TextField } from '@/components/ui/TextField';
 import { useOnboarding } from '@/context/OnboardingContext';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { paths } from '@/routes/paths';
 import { authService } from '@/services/authService';
-import { isValidIndianMobile } from '@/utils/phone';
+import { isValidEmail } from '@/utils/email';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { draft, updateDraft } = useOnboarding();
-  const [phone, setPhone] = useState(draft.phone);
+  const [email, setEmail] = useState(draft.generalEmail);
   const [fieldError, setFieldError] = useState<string>();
-  const { run, loading, error } = useAsyncAction(authService.requestPhoneOtp);
+  const { run, loading, error } = useAsyncAction(authService.requestEmailAuthOtp);
+  const googleAction = useAsyncAction(authService.signInWithGoogle);
 
   const submit = async () => {
-    if (!isValidIndianMobile(phone)) {
-      setFieldError('Enter a valid 10-digit mobile number.');
+    const trimmed = email.trim().toLowerCase();
+    if (!isValidEmail(trimmed)) {
+      setFieldError('Enter a valid email address.');
       return;
     }
     setFieldError(undefined);
-    const result = await run(phone, 'login');
+    const result = await run(trimmed, 'login');
     if (!result.ok) return;
-    updateDraft({ phone });
+    updateDraft({ generalEmail: trimmed });
     navigate(paths.loginOtp);
   };
 
@@ -37,12 +39,20 @@ export default function LoginPage() {
       icon={Shield}
       eyebrow="The welcome back"
       title="Log in to Ride With Me"
-      description="Use the mobile number associated with your account."
+      description="Continue with Google or use the email address associated with your account."
       onSubmit={() => void submit()}
       footer={
         <>
           <Button type="submit" withArrow loading={loading}>
             Send login code
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={googleAction.loading}
+            onClick={() => void googleAction.run()}
+          >
+            Continue with Google
           </Button>
           <p className="text-center text-xs leading-relaxed text-ink-muted">
             By continuing you agree to the Terms and Privacy Policy.{' '}
@@ -53,9 +63,17 @@ export default function LoginPage() {
         </>
       }
     >
-      <PhoneField label="Mobile number" value={phone} onChange={setPhone} error={fieldError ?? error?.message} />
-      <InfoBox icon={Shield} title="Same number, same profile">
-        If you already used a different number, update it later in Settings.
+      <TextField
+        label="Email address"
+        type="email"
+        placeholder="you@example.com"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        error={fieldError ?? error?.message ?? googleAction.error?.message}
+      />
+      <InfoBox icon={Shield} title="Same account, same profile">
+        Sign in with Google in one tap, or receive a verification code in your inbox.
       </InfoBox>
     </StepScreen>
   );

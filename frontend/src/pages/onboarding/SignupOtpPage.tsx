@@ -7,7 +7,6 @@ import { useOnboarding } from '@/context/OnboardingContext';
 import { paths } from '@/routes/paths';
 import { authService } from '@/services/authService';
 import { toApiError } from '@/services/ApiError';
-import { formatPhoneWithCode } from '@/utils/phone';
 
 export default function SignupOtpPage() {
   const navigate = useNavigate();
@@ -15,31 +14,31 @@ export default function SignupOtpPage() {
   const { setSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
-  if (!draft.phone) return <Navigate to={paths.signupPhone} replace />;
+  if (!draft.generalEmail) return <Navigate to={paths.signupPhone} replace />;
 
   return (
     <VerificationCodeForm
       progress={{ current: 2, total: ONBOARDING_STEPS }}
-      eyebrow="Check your messages"
+      eyebrow="Check your inbox"
       title="Enter your verification code."
-      description={`We sent a six-digit SMS code to ${formatPhoneWithCode(draft.phone)}.`}
-      changeLabel="Change phone number"
+      description={`We sent a six-digit code to ${draft.generalEmail}.`}
+      changeLabel="Change email address"
       onChangeTarget={() => navigate(paths.signupPhone)}
       onBack={() => navigate(paths.signupPhone)}
-      onResend={() => authService.requestPhoneOtp(draft.phone, 'signup')}
+      onResend={() => authService.requestEmailAuthOtp(draft.generalEmail, 'signup')}
       onClearError={() => setError(null)}
       onVerify={async (code) => {
         try {
-          const session = await authService.verifyPhoneOtp(draft.phone, code);
+          const session = await authService.verifyEmailAuthOtp(draft.generalEmail, code);
           setSession(session);
-          updateDraft({ phoneVerified: true });
+          updateDraft({ emailVerified: true });
           navigate(paths.signupName);
         } catch (caught) {
           const apiError = toApiError(caught);
           setError(
             apiError.code === 'OTP_LOCKED'
               ? apiError.message
-              : 'Check the latest SMS, or resend a code when the timer ends.',
+              : 'Check your inbox or spam folder, or resend a code when the timer ends.',
           );
         }
       }}
@@ -47,7 +46,7 @@ export default function SignupOtpPage() {
       errorTitle="That code didn’t match."
       errorMessage={error}
       hintTitle="If your code doesn’t work"
-      hintBody="Check the latest SMS. After six attempts, wait before you request a new code."
+      hintBody="Check your latest email (including spam). After six attempts, wait before you request a new code."
     />
   );
 }

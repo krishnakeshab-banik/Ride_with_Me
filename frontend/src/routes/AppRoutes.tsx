@@ -41,6 +41,7 @@ import SettingsPage from '@/pages/app/SettingsPage';
 import TermsPage from '@/pages/app/TermsPage';
 import TravelPreferencesPage from '@/pages/app/TravelPreferencesPage';
 import UniversityVerificationPage from '@/pages/app/UniversityVerificationPage';
+import AuthCallbackPage from '@/pages/auth/AuthCallbackPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import LoginOtpPage from '@/pages/auth/LoginOtpPage';
 import LandingPage from '@/pages/LandingPage';
@@ -96,6 +97,7 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<AuthLayout />}>
+        <Route path={paths.authCallback} element={<AuthCallbackPage />} />
         <Route path={paths.signupReady} element={<ReadyPage />} />
       </Route>
 

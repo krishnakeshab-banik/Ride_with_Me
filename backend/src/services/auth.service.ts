@@ -43,13 +43,20 @@ const normaliseIndianPhone = (raw: string): { digits: string; e164: string } => 
 const mapUser = (user: User): SessionUser => {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const rawPhone = (user.phone ?? (meta.phone as string | undefined) ?? '').replace(/^\+91/, '');
+  const fullName = ((meta.full_name as string | undefined) ?? (meta.name as string | undefined) ?? '').trim();
+  const [googleFirst = '', ...googleRest] = fullName ? fullName.split(/\s+/) : [];
+  const googleLast = googleRest.join(' ');
 
   return {
     id: user.id,
     phone: rawPhone,
-    firstName: (meta.firstName as string | undefined) ?? '',
-    lastName: (meta.lastName as string | undefined) ?? '',
-    photoDataUrl: (meta.photoDataUrl as string | null | undefined) ?? null,
+    firstName: (meta.firstName as string | undefined) ?? googleFirst,
+    lastName: (meta.lastName as string | undefined) ?? googleLast,
+    photoDataUrl:
+      (meta.photoDataUrl as string | null | undefined) ??
+      (meta.avatar_url as string | null | undefined) ??
+      (meta.picture as string | null | undefined) ??
+      null,
     community: meta.community === 'university' ? 'university' : 'general',
     universityName: (meta.universityName as string | null | undefined) ?? null,
     degreeLabel: (meta.degreeLabel as string | null | undefined) ?? null,
@@ -81,7 +88,7 @@ const mapSupabaseAuthError = (error: { message: string; status?: number; code?: 
     );
   }
   if (/signups not allowed for otp/i.test(msg)) {
-    return new AppError(404, 'No account uses this number. Create an account to continue.', 'ACCOUNT_NOT_FOUND');
+    return new AppError(404, 'No account uses this email or number. Create an account to continue.', 'ACCOUNT_NOT_FOUND');
   }
   if (/token has expired|invalid.*otp|otp.*expired/i.test(msg)) {
     return new AppError(400, 'Check the latest code or request a new one when the timer ends.', 'INVALID_OTP');
@@ -110,6 +117,38 @@ export const authService = {
       phone: e164,
       token: code,
       type: 'sms',
+    });
+
+    if (error || !data.user || !data.session) {
+      throw mapSupabaseAuthError(error ?? { message: 'Invalid verification code.' }, 'INVALID_OTP');
+    }
+
+    return {
+      token: data.session.access_token,
+      user: mapUser(data.user),
+    };
+  },
+
+  async requestEmailAuthOtp(email: string, purpose: 'signup' | 'login'): Promise<void> {
+    const normalisedEmail = email.trim().toLowerCase();
+    const supabase = requireSupabasePublic();
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalisedEmail,
+      options: { shouldCreateUser: purpose === 'signup' },
+    });
+
+    if (error) throw mapSupabaseAuthError(error, 'EMAIL_OTP_FAILED');
+  },
+
+  async verifyEmailAuthOtp(email: string, code: string): Promise<AuthSession> {
+    const normalisedEmail = email.trim().toLowerCase();
+    const supabase = requireSupabasePublic();
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: normalisedEmail,
+      token: code,
+      type: 'email',
     });
 
     if (error || !data.user || !data.session) {
@@ -294,5 +333,17 @@ export const authService = {
     if (error) {
       throw mapSupabaseAuthError(error, 'ACCOUNT_DELETE_FAILED');
     }
+  },
+
+  async getSession(userId: string, accessToken: string): Promise<AuthSession> {
+    const admin = requireSupabaseAdmin();
+    const { data, error } = await admin.auth.admin.getUserById(userId);
+    if (error || !data.user) {
+      throw AppError.unauthorized('Your session has expired. Please sign in again.');
+    }
+    return {
+      token: accessToken,
+      user: mapUser(data.user),
+    };
   },
 };
