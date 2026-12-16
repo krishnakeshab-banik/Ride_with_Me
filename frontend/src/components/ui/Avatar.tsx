@@ -15,7 +15,9 @@ const getInitials = (name: string): string =>
     .join('');
 
 export function Avatar({ name, src, className }: AvatarProps) {
-  const sizing = cn('size-16 shrink-0 rounded-full', className);
+  const hasSize = /\bsize-/.test(className ?? '');
+  const hasTextSize = /\btext-(?:xs|sm|base|lg|xl|2xl|3xl)\b/.test(className ?? '');
+  const sizing = cn(!hasSize && 'size-16', 'shrink-0 rounded-full', className);
 
   if (src) {
     return <img src={src} alt={name} className={cn(sizing, 'object-cover')} />;
@@ -24,7 +26,11 @@ export function Avatar({ name, src, className }: AvatarProps) {
   return (
     <div
       aria-label={name}
-      className={cn(sizing, 'flex items-center justify-center bg-primary-soft text-lg font-semibold text-primary')}
+      className={cn(
+        sizing,
+        'flex items-center justify-center bg-primary-soft font-semibold text-primary',
+        !hasTextSize && 'text-lg',
+      )}
     >
       {getInitials(name)}
     </div>

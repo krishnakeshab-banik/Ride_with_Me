@@ -3,6 +3,7 @@ import { apiClient } from '@/services/apiClient';
 import { ApiError } from '@/services/ApiError';
 import { devAuthApi } from '@/services/dev/devAuthApi';
 import { sessionStore } from '@/services/sessionStore';
+import { disconnectSocket } from '@/services/socketClient';
 import { supabase } from '@/services/supabaseClient';
 import { tokenStorage } from '@/services/tokenStorage';
 import type { AuthSession, OnboardingDraft } from '@/types/onboarding';
@@ -119,6 +120,7 @@ export const authService = {
   },
 
   logout(): void {
+    disconnectSocket();
     tokenStorage.clear();
     sessionStore.clearSession();
     sessionStore.clearDraft();
