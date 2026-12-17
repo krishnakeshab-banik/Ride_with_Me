@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import type { ButtonHTMLAttributes } from 'react';
+import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { BrandLoader } from '@/components/ui/BrandLoader';
 import { cn } from '@/utils/cn';
 
@@ -19,7 +19,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   text: 'h-11 bg-transparent px-2 text-base font-semibold text-primary hover:text-primary-hover',
 };
 
-export function Button({
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   variant = 'primary',
   loading = false,
   withArrow = false,
@@ -29,9 +29,10 @@ export function Button({
   children,
   type = 'button',
   ...rest
-}: ButtonProps) {
+}, ref) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || loading}
       className={cn(
@@ -51,4 +52,4 @@ export function Button({
       )}
     </button>
   );
-}
+});

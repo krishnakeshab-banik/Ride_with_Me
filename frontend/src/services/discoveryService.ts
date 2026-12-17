@@ -1,6 +1,5 @@
 import { env } from '@/config/env';
 import { apiClient } from '@/services/apiClient';
-import { ApiError } from '@/services/ApiError';
 import { devDiscoveryApi, emptyExploreFilters } from '@/services/dev/devDiscoveryApi';
 import type {
   AppNotification,
@@ -10,14 +9,6 @@ import type {
   TravelRequestDraft,
 } from '@/types/discovery';
 import type { SessionUser } from '@/types/onboarding';
-
-const requireLiveApi = () => {
-  throw new ApiError(
-    'API_NOT_CONFIGURED',
-    'Discovery APIs are not connected yet. Keep VITE_USE_MOCK_API=true until the endpoints are provided.',
-    501,
-  );
-};
 
 export const discoveryService = {
   emptyExploreFilters,
@@ -41,8 +32,7 @@ export const discoveryService = {
   },
 
   async saveTravelRequest(draft: TravelRequestDraft): Promise<void> {
-    if (env.useMockApi) return devDiscoveryApi.saveTravelRequest(draft);
-    return requireLiveApi();
+    return devDiscoveryApi.saveTravelRequest(draft);
   },
 
   getTravelRequest(): TravelRequestDraft | null {

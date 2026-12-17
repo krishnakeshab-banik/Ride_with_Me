@@ -21,8 +21,8 @@ export const programmeIdFrom = (value: string | null): string => {
 };
 
 export const profileSubtitle = (user: SessionUser): string => {
-  if (user.community !== 'university') return 'General Community';
-  return [user.universityName, user.degreeLabel, academicYearLabel(user.academicYear)].filter(Boolean).join(' · ');
+  if (user.community !== 'university') return 'Normal';
+  return user.universityName ?? 'Student';
 };
 
 export const academicYearOptionLabel = (year: AcademicYear | null): string =>

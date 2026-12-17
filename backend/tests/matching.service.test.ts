@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { matchingService } from '../src/matching/matching.service';
 import { matchingStore } from '../src/matching/matching.store';
+import { browsePartners } from '../src/matching/matching.rules';
 import type { RequesterProfile } from '../src/matching/matching.types';
 
 const profile = (id: string, name: string): RequesterProfile => ({
@@ -70,17 +71,31 @@ describe('matching search lifecycle', () => {
     expect(finished.candidates[0]?.name).toBe('Ananya');
   });
 
-  it('requires a travel request before browsing and keeps invitations pending', () => {
-    expect(() => matchingService.browse('user-1', {})).toThrow('Create a travel request before browsing partners.');
-    matchingService.createRequest(profile('user-1', 'Aarav'), draft);
+  it('lists only shared requests for the same destination when browsing', () => {
     const partner = matchingService.createRequest(profile('user-2', 'Ananya'), draft);
-    expect(matchingService.browse('user-1', {})).toHaveLength(1);
+    expect(matchingService.browse('user-1', { destination: 'CSMIA Terminal 2' })).toHaveLength(0);
+    matchingService.shareRequest('user-2', true);
+    expect(matchingService.browse('user-1', { destination: 'CSMIA Terminal 2' })).toHaveLength(1);
+    expect(matchingService.browse('user-1', { destination: 'Dadar Station' })).toHaveLength(0);
+    expect(browsePartners(null, matchingStore.listRequests(), { pickup: 'Andheri', departureWindow: 'evening' }, 'user-1')).toHaveLength(
+      0,
+    );
+    matchingService.createRequest(profile('user-1', 'Aarav'), draft);
+    expect(matchingService.browse('user-1', { pickup: 'IIT Bombay Main Gate' })).toHaveLength(1);
     const invitation = matchingService.sendInvitation('user-1', partner.id);
     expect(invitation.status).toBe('pending');
     expect(matchingService.listInvitations('user-2').received).toHaveLength(1);
     const accepted = matchingService.acceptInvitation(invitation.id, 'user-2');
     expect(accepted.status).toBe('accepted');
     expect(matchingService.listInvitations('user-1').sent[0]?.status).toBe('accepted');
+  });
+
+  it('returns the active search instead of starting a second one', () => {
+    matchingService.createRequest(profile('user-1', 'Aarav'), draft);
+    const first = matchingService.startSearch(profile('user-1', 'Aarav'));
+    const again = matchingService.startSearch(profile('user-1', 'Aarav'));
+    expect(again.id).toBe(first.id);
+    expect(matchingService.getCurrentSearch('user-1')?.id).toBe(first.id);
   });
 
   it('lets the recipient decline a pending invitation', () => {

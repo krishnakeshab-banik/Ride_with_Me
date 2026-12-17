@@ -3,7 +3,6 @@ import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { paths } from '@/routes/paths';
-import { academicYearOptionLabel, programmeDisplayName } from '@/utils/profileFormat';
 
 export default function PersonalInfoPage() {
   const navigate = useNavigate();
@@ -14,18 +13,16 @@ export default function PersonalInfoPage() {
     { label: 'Name', value: `${user.firstName} ${user.lastName}`.trim() },
     { label: 'Phone', value: user.phone },
     { label: 'Email', value: user.email || 'Not added' },
-    { label: 'Community', value: user.community === 'university' ? 'University' : 'General Community' },
+    { label: 'Ride mode', value: user.community === 'university' ? 'Student' : 'Normal' },
     { label: 'University', value: user.universityName ?? 'Not set' },
-    { label: 'Degree', value: user.degreeLabel ?? 'Not set' },
-    { label: 'Department', value: programmeDisplayName(user.programmeLabel) ?? 'Not set' },
-    { label: 'Academic year', value: academicYearOptionLabel(user.academicYear) || 'Not set' },
+    { label: 'College email', value: user.campusEmail ?? (user.campusVerified ? user.email : 'Not verified') },
   ];
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <ProfileHeader
         title="Personal information"
-        subtitle="Phone stays private. Name and academic details can be edited."
+        subtitle="Phone stays private. Name and campus details can be edited."
         backTo={paths.appProfileSettings}
       />
       <section className="rounded-card bg-surface p-5 shadow-sm">

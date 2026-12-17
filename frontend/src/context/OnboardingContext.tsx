@@ -12,7 +12,10 @@ interface OnboardingContextValue {
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState<OnboardingDraft>(() => sessionStore.getDraft<OnboardingDraft>() ?? emptyDraft());
+  const [draft, setDraft] = useState<OnboardingDraft>(() => ({
+    ...emptyDraft(),
+    ...(sessionStore.getDraft<OnboardingDraft>() ?? {}),
+  }));
 
   const value = useMemo<OnboardingContextValue>(
     () => ({

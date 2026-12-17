@@ -30,12 +30,20 @@ export default function PreferencesPage() {
 
   return (
     <StepScreen
-      onBack={() => navigate(paths.signupEmailOtp)}
-      progress={{ current: 11, total: ONBOARDING_STEPS }}
+      onBack={() =>
+        navigate(
+          draft.community === 'university' && draft.universityEmail
+            ? paths.signupEmailOtp
+            : draft.study.universityId
+              ? paths.signupCampusEmail
+              : paths.signupUniversity,
+        )
+      }
+      progress={{ current: 10, total: ONBOARDING_STEPS }}
       icon={SlidersHorizontal}
       eyebrow="Optional · your journeys"
-      title="Let’s personalise your journeys."
-      description="Set your defaults now, or edit them later in your profile."
+      title="Let’s personalise your journey."
+      description="Set your defaults now, then tell us where you usually travel."
       footer={
         <>
           <Button withArrow onClick={() => navigate(paths.signupLocation)}>

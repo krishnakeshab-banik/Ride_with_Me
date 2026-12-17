@@ -42,6 +42,7 @@ export interface TravelRequestRecord {
   flexibilityMinutes: number;
   seats: number;
   transport: string | null;
+  shared: boolean;
   createdAt: number;
 }
 
@@ -68,7 +69,9 @@ export interface BrowseFilters {
   destination?: string;
   date?: string;
   departure?: string;
+  departureWindow?: string;
   pickup?: string;
+  pickupDistance?: string;
   community?: 'university' | 'general' | 'verified' | '';
   seats?: number;
   transport?: string;

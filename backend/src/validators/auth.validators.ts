@@ -52,6 +52,7 @@ export const completeOnboardingSchema = z.object({
   emailVerified: z.boolean().default(false),
   preferences: z.record(z.string(), z.unknown()).optional(),
   savedPlace: z.record(z.string(), z.unknown()).nullable().optional(),
+  usualDestination: z.string().nullable().optional(),
   notifications: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -66,4 +67,8 @@ export const updateProfileSchema = z.object({
 export const updateUniversityVerificationSchema = z.object({
   universityId: z.string().trim().min(1, 'Choose a listed university.'),
   email: z.string().trim().email('Enter a valid email address.'),
+});
+
+export const updateCommunitySchema = z.object({
+  community: z.enum(['university', 'general']),
 });

@@ -38,17 +38,28 @@ export default function CampusEmailPage() {
 
   return (
     <StepScreen
-      onBack={() => navigate(paths.signupStudy)}
-      progress={{ current: 9, total: ONBOARDING_STEPS }}
+      onBack={() => navigate(paths.signupUniversity)}
+      progress={{ current: 8, total: ONBOARDING_STEPS }}
       icon={Shield}
       eyebrow={`${university.shortName} campus`}
       title="Verify your campus identity."
-      description="Link your university email to receive your verified campus badge."
+      description="College verification is optional. Each campus email can be used by only one account."
       onSubmit={() => void submit()}
       footer={
-        <Button type="submit" withArrow loading={loading}>
-          Send verification code
-        </Button>
+        <>
+          <Button type="submit" withArrow loading={loading}>
+            Send verification code
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              updateDraft({ community: 'general' });
+              navigate(paths.signupPreferences);
+            }}
+          >
+            Skip for now
+          </Button>
+        </>
       }
     >
       <TextField
@@ -78,7 +89,7 @@ export default function CampusEmailPage() {
         className="w-fit text-sm font-semibold text-primary"
         onClick={() => {
           updateDraft({ community: 'general' });
-          navigate(paths.signupCommunity);
+          navigate(paths.signupPreferences);
         }}
       >
         Need help with a different campus domain?

@@ -31,7 +31,9 @@ const emptyBrowseFilters: BrowsePartnerFilters = {
   destination: '',
   date: '',
   departure: '',
+  departureWindow: '',
   pickup: '',
+  pickupDistance: '',
   community: '',
   seats: '',
   transport: '',
@@ -47,9 +49,15 @@ export default function ExplorePage() {
   const [ready, setReady] = useState(false);
   const query = params.get('q') ?? '';
   const destination = params.get('destination') ?? '';
-  const community = params.get('community') === 'university' ? 'verified' : '';
-  const date = params.get('date') ?? '';
+  const communityParam = params.get('community') ?? '';
+  const community = communityParam === 'university' ? 'verified' : communityParam === 'compatible' ? 'university' : communityParam === 'general' ? 'general' : '';
+  const date =
+    params.get('today') === '1'
+      ? `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
+      : (params.get('date') ?? '');
   const transport = params.get('transport') ?? '';
+  const departureWindow = params.get('window') ?? '';
+  const pickupDistance = params.get('distance') ?? '';
   const [partners, setPartners] = useState<PartnerCandidate[]>([]);
   const [openPartners, setOpenPartners] = useState<PartnerCandidate[]>([]);
   const [groups, setGroups] = useState<GroupSummary[]>([]);
@@ -100,7 +108,9 @@ export default function ExplorePage() {
         destination,
         date,
         departure: '',
-        pickup: '',
+        departureWindow,
+        pickup: pickupDistance && request ? request.pickup : '',
+        pickupDistance,
         community,
         seats: '',
         transport,
@@ -114,7 +124,7 @@ export default function ExplorePage() {
       })
       .catch((caught) => setError(toApiError(caught).message))
       .finally(() => setLoading(false));
-  }, [community, date, destination, query, ready, request, transport]);
+  }, [community, date, departureWindow, destination, pickupDistance, query, ready, request, transport]);
 
   const rememberDestination = async (place: string) => {
     if (!user) return;
@@ -355,7 +365,7 @@ export default function ExplorePage() {
         </Button>
       </div>
 
-      {destination || query || date || transport ? (
+      {destination || query || date || transport || departureWindow || pickupDistance || communityParam ? (
         <div className="flex flex-wrap items-center gap-2">
           {destination ? (
             <button
@@ -374,6 +384,36 @@ export default function ExplorePage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium"
             >
               Search: {query}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          {departureWindow ? (
+            <button
+              type="button"
+              onClick={() => clearParam('window')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium capitalize"
+            >
+              {departureWindow}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          {pickupDistance ? (
+            <button
+              type="button"
+              onClick={() => clearParam('distance')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium"
+            >
+              Nearby pickup
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          {communityParam ? (
+            <button
+              type="button"
+              onClick={() => clearParam('community')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium"
+            >
+              {communityParam === 'university' ? 'University verified' : communityParam === 'compatible' ? 'Same campus' : 'Normal community'}
               <X className="size-3.5" aria-hidden />
             </button>
           ) : null}

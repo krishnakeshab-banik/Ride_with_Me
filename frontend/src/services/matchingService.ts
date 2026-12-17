@@ -52,10 +52,20 @@ export const matchingService = {
     return data.request;
   },
 
+  async shareTravelRequest(shared: boolean) {
+    const { data } = await apiClient.patch<{ request: SavedTravelRequest }>('/matching/travel-requests/me/share', { shared });
+    return data.request;
+  },
+
   async startSearch(user: SessionUser): Promise<MatchSearch> {
     const { data } = await apiClient.post<{ search: MatchSearch }>('/matching/searches', {
       requester: requesterFrom(user),
     });
+    return data.search;
+  },
+
+  async getCurrentSearch(): Promise<MatchSearch | null> {
+    const { data } = await apiClient.get<{ search: MatchSearch | null }>('/matching/searches/current');
     return data.search;
   },
 
@@ -81,7 +91,9 @@ export const matchingService = {
         destination: filters.destination || undefined,
         date: filters.date || undefined,
         departure: filters.departure || undefined,
+        departureWindow: filters.departureWindow || undefined,
         pickup: filters.pickup || undefined,
+        pickupDistance: filters.pickupDistance || undefined,
         community: filters.community || undefined,
         seats: filters.seats || undefined,
         transport: filters.transport || undefined,

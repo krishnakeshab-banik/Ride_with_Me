@@ -44,8 +44,13 @@ export const verifyEmailAuthOtp: RequestHandler = async (req, res, next) => {
 
 export const requestEmailOtp: RequestHandler = async (req, res, next) => {
   try {
-    const { email } = req.body as { email: string };
-    await authService.requestEmailOtp(email);
+    const { email, community, universityId } = req.body as {
+      email: string;
+      community?: 'university' | 'general';
+      universityId?: string;
+    };
+    const userId = (req as typeof req & AuthedRequest).userId;
+    await authService.requestEmailOtp(email, community ?? 'general', universityId, userId);
     res.status(204).send();
   } catch (err) {
     next(err);
@@ -87,6 +92,17 @@ export const updateUniversityVerification: RequestHandler = async (req, res, nex
     const { userId, accessToken } = req as typeof req & AuthedRequest;
     const { universityId, email } = req.body as { universityId: string; email: string };
     const session = await authService.updateUniversityVerification(userId, accessToken, universityId, email);
+    res.json(session);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateCommunity: RequestHandler = async (req, res, next) => {
+  try {
+    const { userId, accessToken } = req as typeof req & AuthedRequest;
+    const { community } = req.body as { community: 'university' | 'general' };
+    const session = await authService.setCommunity(userId, accessToken, community);
     res.json(session);
   } catch (err) {
     next(err);

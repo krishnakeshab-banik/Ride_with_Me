@@ -1,8 +1,10 @@
 import type { User } from '@supabase/supabase-js';
 import { isDbConnected } from '../config/db';
 import { requireSupabaseAdmin, requireSupabasePublic } from '../config/supabase';
+import { findUniversityEntry } from '../constants/universities';
 import { UserModel, type UserDocument } from '../models/User';
 import { AppError } from '../utils/AppError';
+import { assertCampusEmailAvailable, assertUniversityEmail, normaliseCampusEmail } from './campusEmail';
 
 export interface SessionUser {
   id: string;
@@ -17,21 +19,17 @@ export interface SessionUser {
   academicYear: 'year-1' | 'year-2' | 'year-3' | 'year-4' | null;
   email: string;
   emailVerified: boolean;
+  campusEmail: string | null;
+  campusVerified: boolean;
+  usualDestination: string | null;
   onboardingComplete: boolean;
 }
 
 export interface AuthSession {
   token: string;
+  refreshToken?: string;
   user: SessionUser;
 }
-
-const DEGREE_LABELS: Record<string, string> = {
-  btech: 'B.Tech',
-  be: 'B.E.',
-  mtech: 'M.Tech',
-  mba: 'MBA',
-  other: 'Other',
-};
 
 const normaliseIndianPhone = (raw: string): { digits: string; e164: string } => {
   const digits = raw.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
@@ -65,6 +63,9 @@ const mapUser = (user: User): SessionUser => {
     academicYear: (meta.academicYear as SessionUser['academicYear'] | undefined) ?? null,
     email: user.email ?? (meta.email as string | undefined) ?? '',
     emailVerified: Boolean(user.email_confirmed_at || meta.emailVerified),
+    campusEmail: (meta.campusEmail as string | null | undefined) ?? null,
+    campusVerified: Boolean(meta.campusVerified || meta.community === 'university'),
+    usualDestination: (meta.usualDestination as string | null | undefined) ?? null,
     onboardingComplete: Boolean(meta.onboardingComplete),
   };
 };
@@ -82,6 +83,9 @@ const mapDbUser = (doc: UserDocument): SessionUser => ({
   academicYear: doc.academicYear,
   email: doc.email,
   emailVerified: doc.emailVerified,
+  campusEmail: doc.campusEmail ?? null,
+  campusVerified: Boolean(doc.campusVerified),
+  usualDestination: doc.usualDestination ?? null,
   onboardingComplete: doc.onboardingComplete,
 });
 
@@ -108,6 +112,9 @@ const resolveSessionUser = async (supaUser: User): Promise<SessionUser> => {
         academicYear: mapped.academicYear,
         email: mapped.email,
         emailVerified: mapped.emailVerified,
+        campusEmail: mapped.campusEmail,
+        campusVerified: mapped.campusVerified,
+        usualDestination: mapped.usualDestination,
         onboardingComplete: mapped.onboardingComplete,
       },
     },
@@ -164,6 +171,7 @@ export const authService = {
 
     return {
       token: data.session.access_token,
+      refreshToken: data.session.refresh_token,
       user: await resolveSessionUser(data.user),
     };
   },
@@ -196,12 +204,22 @@ export const authService = {
 
     return {
       token: data.session.access_token,
+      refreshToken: data.session.refresh_token,
       user: await resolveSessionUser(data.user),
     };
   },
 
-  async requestEmailOtp(email: string): Promise<void> {
+  async requestEmailOtp(
+    email: string,
+    community: 'university' | 'general' = 'general',
+    universityId?: string,
+    userId?: string,
+  ): Promise<void> {
     const normalisedEmail = email.trim().toLowerCase();
+    if (community === 'university') {
+      assertUniversityEmail(normalisedEmail, universityId);
+      await assertCampusEmailAvailable(normalisedEmail, userId);
+    }
     const supabase = requireSupabasePublic();
     const { error } = await supabase.auth.signInWithOtp({ email: normalisedEmail });
     if (error) throw mapSupabaseAuthError(error, 'EMAIL_OTP_FAILED');
@@ -238,6 +256,7 @@ export const authService = {
       emailVerified: boolean;
       preferences?: Record<string, unknown>;
       savedPlace?: Record<string, unknown> | null;
+      usualDestination?: string | null;
       notifications?: Record<string, unknown>;
     },
   ): Promise<AuthSession> {
@@ -248,8 +267,15 @@ export const authService = {
     }
 
     const existingMeta = (existingData.user.user_metadata ?? {}) as Record<string, unknown>;
-    const isUniversity = draft.community === 'university';
-    const email = (isUniversity ? draft.universityEmail : draft.generalEmail).trim().toLowerCase();
+    const campusEmail = draft.universityEmail.trim().toLowerCase();
+    const campusVerified = draft.community === 'university' && draft.emailVerified && Boolean(campusEmail);
+    if (campusVerified) {
+      assertUniversityEmail(campusEmail, draft.study?.universityId);
+      await assertCampusEmailAvailable(campusEmail, userId);
+    }
+    const university = campusVerified ? findUniversityEntry(draft.study?.universityId ?? '') : undefined;
+    const loginEmail = (draft.generalEmail || existingData.user.email || campusEmail).trim().toLowerCase();
+    const email = campusVerified ? campusEmail : loginEmail;
 
     const { data, error } = await admin.auth.admin.updateUserById(userId, {
       user_metadata: {
@@ -257,13 +283,16 @@ export const authService = {
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
         photoDataUrl: draft.photoDataUrl,
-        community: draft.community ?? 'general',
-        universityName: isUniversity ? (draft.study?.universityId ?? null) : null,
-        degreeLabel: isUniversity && draft.study?.degreeId ? (DEGREE_LABELS[draft.study.degreeId] ?? null) : null,
-        programmeLabel: isUniversity ? (draft.study?.programmeId ?? null) : null,
-        academicYear: isUniversity ? (draft.study?.academicYear ?? null) : null,
+        community: campusVerified ? 'university' : 'general',
+        universityName: university?.shortName ?? null,
+        degreeLabel: null,
+        programmeLabel: null,
+        academicYear: null,
         email,
         emailVerified: draft.emailVerified,
+        campusEmail: campusVerified ? campusEmail : null,
+        campusVerified,
+        usualDestination: draft.usualDestination?.trim() || null,
         preferences: draft.preferences ?? existingMeta.preferences,
         savedPlace: draft.savedPlace ?? existingMeta.savedPlace,
         notifications: draft.notifications ?? existingMeta.notifications,
@@ -292,6 +321,9 @@ export const authService = {
             academicYear: mapped.academicYear,
             email: mapped.email || existingData.user.email || '',
             emailVerified: mapped.emailVerified,
+            campusEmail: mapped.campusEmail,
+            campusVerified: mapped.campusVerified,
+            usualDestination: mapped.usualDestination,
             preferences: draft.preferences ?? existingMeta.preferences,
             savedPlace: draft.savedPlace ?? existingMeta.savedPlace ?? null,
             notifications: draft.notifications ?? existingMeta.notifications,
@@ -375,13 +407,19 @@ export const authService = {
     }
 
     const existingMeta = (existingData.user.user_metadata ?? {}) as Record<string, unknown>;
+    const campusEmail = normaliseCampusEmail(email);
+    assertUniversityEmail(campusEmail, universityId);
+    await assertCampusEmailAvailable(campusEmail, userId);
+    const university = findUniversityEntry(universityId);
     const { data, error } = await admin.auth.admin.updateUserById(userId, {
       user_metadata: {
         ...existingMeta,
         community: 'university',
-        universityName: universityId,
-        email: email.trim().toLowerCase(),
+        universityName: university?.shortName ?? universityId,
+        email: campusEmail,
         emailVerified: true,
+        campusEmail,
+        campusVerified: true,
       },
     });
 
@@ -399,11 +437,51 @@ export const authService = {
         {
           $set: {
             community: 'university',
-            universityName: universityId,
-            email: email.trim().toLowerCase(),
+            universityName: university?.shortName ?? universityId,
+            email: campusEmail,
             emailVerified: true,
+            campusEmail,
+            campusVerified: true,
           },
         },
+        { upsert: true, new: true },
+      ).lean<UserDocument>();
+      return { token: accessToken, user: mapDbUser(saved) };
+    }
+
+    return { token: accessToken, user: mapped };
+  },
+
+  async setCommunity(userId: string, accessToken: string, community: 'university' | 'general'): Promise<AuthSession> {
+    const admin = requireSupabaseAdmin();
+    const { data: existingData, error: fetchError } = await admin.auth.admin.getUserById(userId);
+    if (fetchError || !existingData.user) {
+      throw AppError.unauthorized('Sign in again to update your ride mode.');
+    }
+
+    const existingMeta = (existingData.user.user_metadata ?? {}) as Record<string, unknown>;
+    const campusVerified = Boolean(existingMeta.campusVerified || existingMeta.community === 'university');
+    if (community === 'university' && !campusVerified) {
+      throw new AppError(409, 'Verify a campus email before switching to Student mode.', 'STUDENT_VERIFICATION_REQUIRED');
+    }
+
+    const { data, error } = await admin.auth.admin.updateUserById(userId, {
+      user_metadata: {
+        ...existingMeta,
+        community,
+        campusVerified,
+      },
+    });
+
+    if (error || !data.user) {
+      throw mapSupabaseAuthError(error ?? { message: 'Could not update ride mode.' }, 'COMMUNITY_UPDATE_FAILED');
+    }
+
+    const mapped = mapUser(data.user);
+    if (isDbConnected()) {
+      const saved = await UserModel.findOneAndUpdate(
+        { supabaseUserId: userId },
+        { $set: { community, campusVerified } },
         { upsert: true, new: true },
       ).lean<UserDocument>();
       return { token: accessToken, user: mapDbUser(saved) };

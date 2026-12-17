@@ -47,7 +47,9 @@ export interface BrowsePartnerFilters {
   destination: string;
   date: string;
   departure: string;
+  departureWindow: string;
   pickup: string;
+  pickupDistance: string;
   community: '' | 'university' | 'general' | 'verified';
   seats: string;
   transport: string;
@@ -85,6 +87,7 @@ export interface SavedTravelRequest {
   departure: string;
   flexibilityMinutes: number;
   seats: number;
+  shared?: boolean;
 }
 
 export const draftFromSavedRequest = (request: SavedTravelRequest) => ({

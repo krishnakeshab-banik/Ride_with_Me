@@ -1,8 +1,10 @@
 import { Bus, Compass, MessageCircle, Plane, Route, TrainFront, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CommunityModeToggle, type RideMode } from '@/components/home/CommunityModeToggle';
 import { DestinationTile, destinationIconFor, destinationKindFor } from '@/components/home/DestinationTile';
 import { HomeBookingCard } from '@/components/home/HomeBookingCard';
+import { StudentVerificationModal } from '@/components/home/StudentVerificationModal';
 import { PendingInvitationsCard } from '@/components/home/PendingInvitationsCard';
 import { RecentDestinations } from '@/components/home/RecentDestinations';
 import { TravelStatsCard } from '@/components/home/TravelStatsCard';
@@ -10,6 +12,7 @@ import { UpcomingTripsCard } from '@/components/home/UpcomingTripsCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuth } from '@/context/AuthContext';
 import { paths } from '@/routes/paths';
+import { authService } from '@/services/authService';
 import { discoveryService } from '@/services/discoveryService';
 import { groupService } from '@/services/groupService';
 import { matchingService } from '@/services/matchingService';
@@ -37,7 +40,9 @@ const emptyBrowseFilters: BrowsePartnerFilters = {
   destination: '',
   date: '',
   departure: '',
+  departureWindow: '',
   pickup: '',
+  pickupDistance: '',
   community: '',
   seats: '',
   transport: '',
@@ -53,7 +58,10 @@ const todayIso = () => {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, setSession } = useAuth();
+  const [verifyStudent, setVerifyStudent] = useState(false);
+  const [modeLoading, setModeLoading] = useState(false);
+  const [modeError, setModeError] = useState<string>();
   const [feed, setFeed] = useState<HomeFeed | null>(null);
   const [partners, setPartners] = useState<PartnerCandidate[]>([]);
   const [trips, setTrips] = useState<TripSummary[]>([]);
@@ -102,6 +110,8 @@ export default function HomePage() {
       setDate(saved.date || todayIso());
       setDeparture(saved.departure || '17:30');
       setSeats(saved.seats || 2);
+    } else if (user.usualDestination) {
+      setDestination(user.usualDestination);
     }
 
     discoveryService
@@ -316,6 +326,35 @@ export default function HomePage() {
           <Avatar name={`${user.firstName} ${user.lastName}`} src={user.photoDataUrl} className="size-11 lg:hidden" />
         </div>
 
+        <div className="flex flex-col items-start gap-2">
+          <CommunityModeToggle
+            value={user.community}
+            disabled={modeLoading}
+            onChange={(mode: RideMode) => {
+              if (mode === user.community) return;
+              if (mode === 'university' && !(user.campusVerified || user.community === 'university')) {
+                setVerifyStudent(true);
+                return;
+              }
+              setModeLoading(true);
+              setModeError(undefined);
+              void authService
+                .setCommunity(mode)
+                .then(async (session) => {
+                  setSession(session);
+                  await matchingService.syncProfile(session.user).catch(() => undefined);
+                })
+                .catch((caught) => setModeError(toApiError(caught).message))
+                .finally(() => setModeLoading(false));
+            }}
+          />
+          {modeError ? (
+            <p role="alert" className="text-sm text-danger">
+              {modeError}
+            </p>
+          ) : null}
+        </div>
+
         <HomeBookingCard
           pickup={pickup}
           destination={destination}
@@ -429,6 +468,17 @@ export default function HomePage() {
         <p role="alert" className="text-sm text-danger lg:col-span-2">
           {error}
         </p>
+      ) : null}
+
+      {verifyStudent ? (
+        <StudentVerificationModal
+          currentUniversityName={user.universityName}
+          onClose={() => setVerifyStudent(false)}
+          onVerified={(session) => {
+            setSession(session);
+            setVerifyStudent(false);
+          }}
+        />
       ) : null}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PasskeyOffer } from '@/components/auth/PasskeyOffer';
 import { Button } from '@/components/ui/Button';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { useAuth } from '@/context/AuthContext';
@@ -7,12 +8,15 @@ import { useOnboarding } from '@/context/OnboardingContext';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { authService } from '@/services/authService';
+import { postLoginPath } from '@/utils/returnPath';
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
   const { setSession } = useAuth();
   const { updateDraft } = useOnboarding();
   const [error, setError] = useState<string | null>(null);
+  const [offerPasskey, setOfferPasskey] = useState(false);
+  const [nextPath, setNextPath] = useState<string>(paths.app);
 
   useEffect(() => {
     let active = true;
@@ -30,7 +34,16 @@ export default function AuthCallbackPage() {
             emailVerified: session.user.emailVerified,
           });
         }
-        navigate(session.user.onboardingComplete ? paths.app : paths.signupName, { replace: true });
+        const destination = postLoginPath(
+          session.user.onboardingComplete,
+          session.user.onboardingComplete ? paths.app : paths.signupName,
+        );
+        if (session.user.onboardingComplete && authService.passkeysSupported() && !(await authService.hasRegisteredPasskey())) {
+          setNextPath(destination);
+          setOfferPasskey(true);
+          return;
+        }
+        navigate(destination, { replace: true });
       } catch (caught) {
         if (!active) return;
         setError(toApiError(caught).message);
@@ -52,5 +65,10 @@ export default function AuthCallbackPage() {
     );
   }
 
-  return <PageLoader label="Completing Google sign-in..." />;
+  return (
+    <>
+      <PageLoader label="Completing Google sign-in..." />
+      {offerPasskey ? <PasskeyOffer onDone={() => navigate(nextPath, { replace: true })} /> : null}
+    </>
+  );
 }

@@ -4,17 +4,13 @@ import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { InfoBox } from '@/components/ui/InfoBox';
-import { SelectField } from '@/components/ui/SelectField';
 import { TextField } from '@/components/ui/TextField';
-import { ACADEMIC_YEAR_OPTIONS, PROGRAMME_OPTIONS } from '@/constants/onboarding';
 import { useAuth } from '@/context/AuthContext';
 import { paths } from '@/routes/paths';
 import { toApiError } from '@/services/ApiError';
 import { authService } from '@/services/authService';
 import { matchingService } from '@/services/matchingService';
 import { profileService } from '@/services/profileService';
-import type { AcademicYear } from '@/types/onboarding';
-import { programmeIdFrom } from '@/utils/profileFormat';
 
 const readFile = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -32,8 +28,6 @@ export default function EditProfilePage() {
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
   const [photoDataUrl, setPhotoDataUrl] = useState(user?.photoDataUrl ?? null);
-  const [programmeId, setProgrammeId] = useState(programmeIdFrom(user?.programmeLabel ?? null));
-  const [academicYear, setAcademicYear] = useState<AcademicYear>(user?.academicYear ?? 'year-1');
   const [about, setAbout] = useState(settings?.about ?? '');
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
@@ -54,8 +48,8 @@ export default function EditProfilePage() {
         firstName,
         lastName,
         photoDataUrl,
-        programmeLabel: programmeId || null,
-        academicYear: user.community === 'university' ? academicYear : null,
+        programmeLabel: user.programmeLabel,
+        academicYear: user.academicYear,
       });
       profileService.saveSettings(session.user.id, { ...profileService.getSettings(session.user.id), about: about.trim() });
       setSession(session);
@@ -106,17 +100,6 @@ export default function EditProfilePage() {
           <TextField label="First name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
           <TextField label="Last name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
         </div>
-        {user.community === 'university' && (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <SelectField label="Department" options={PROGRAMME_OPTIONS} value={programmeId} onChange={setProgrammeId} />
-            <SelectField
-              label="Academic year"
-              options={ACADEMIC_YEAR_OPTIONS}
-              value={academicYear}
-              onChange={(value) => setAcademicYear(value as AcademicYear)}
-            />
-          </div>
-        )}
         <label className="mt-4 flex flex-col gap-2 text-sm font-medium">
           About you
           <textarea

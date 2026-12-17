@@ -26,6 +26,11 @@ export const matchingStore = {
   getSearch(id: string) {
     return searches.get(id);
   },
+  latestSearchForUser(userId: string) {
+    return [...searches.values()]
+      .filter((search) => search.userId === userId)
+      .sort((left, right) => right.startedAt - left.startedAt)[0];
+  },
   saveInvitation(invitation: InvitationRecord) {
     invitations.set(invitation.id, invitation);
     return invitation;

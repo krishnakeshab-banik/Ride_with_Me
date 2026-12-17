@@ -20,6 +20,7 @@ const request = (overrides: Partial<TravelRequestRecord>): TravelRequestRecord =
   flexibilityMinutes: 15,
   seats: 2,
   transport: null,
+  shared: false,
   createdAt: 1,
   ...overrides,
 });
@@ -47,5 +48,16 @@ describe('matching rules', () => {
     expect(matches).toHaveLength(1);
     expect(matches[0]?.name).toBe('Ananya');
     expect(matches[0]?.matchPercent).toBeGreaterThan(0);
+  });
+
+  it('does not match a different community or a destination that only shares a generic word', () => {
+    const requester = request({ id: 'a', userId: 'a' });
+    expect(
+      isEligible(
+        requester,
+        request({ id: 'g', userId: 'g', community: 'general', universityName: null, destination: 'CSMIA Terminal 2' }),
+      ),
+    ).toBe(false);
+    expect(isEligible(requester, request({ id: 't', userId: 't', destination: 'Andheri Station' }))).toBe(false);
   });
 });

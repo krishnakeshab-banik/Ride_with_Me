@@ -1,5 +1,4 @@
 import { MAX_OTP_ATTEMPTS, MOCK_INVALID_OTP, OTP_LENGTH } from '@/constants/onboarding';
-import { DEGREE_OPTIONS } from '@/constants/onboarding';
 import { emailMatchesUniversity, findUniversity } from '@/constants/universities';
 import { ApiError } from '@/services/ApiError';
 import { sessionStore } from '@/services/sessionStore';
@@ -82,6 +81,9 @@ export const devAuthApi = {
         academicYear: null,
         email: '',
         emailVerified: false,
+        campusEmail: null,
+        campusVerified: false,
+        usualDestination: null,
         onboardingComplete: false,
       } satisfies SessionUser);
 
@@ -103,6 +105,17 @@ export const devAuthApi = {
         `Use an email address ending in @${university?.emailDomains[0] ?? 'your campus domain'}.`,
         400,
       );
+    }
+    if (community === 'university') {
+      const taken = Object.values(sessionStore.getUsers()).find(
+        (user) =>
+          (user.campusEmail ?? user.email).toLowerCase() === email.trim().toLowerCase() &&
+          user.campusVerified &&
+          user.id !== sessionStore.getSession()?.user.id,
+      );
+      if (taken) {
+        throw new ApiError('CAMPUS_EMAIL_TAKEN', 'This college email is already used by another account.', 409);
+      }
     }
     attempts.delete(`email:${email.toLowerCase()}`);
   },
@@ -150,6 +163,9 @@ export const devAuthApi = {
         academicYear: null,
         email: normalised,
         emailVerified: true,
+        campusEmail: null,
+        campusVerified: false,
+        usualDestination: null,
         onboardingComplete: false,
       } satisfies SessionUser);
 
@@ -164,22 +180,32 @@ export const devAuthApi = {
     const session = sessionStore.getSession();
     if (!session) throw new ApiError('UNAUTHORIZED', 'Sign in again to finish setting up your account.', 401);
 
-    const university = draft.community === 'university' ? findUniversity(draft.study.universityId) : undefined;
+    const campusVerified = draft.community === 'university' && draft.emailVerified && Boolean(draft.universityEmail);
+    const university = campusVerified ? findUniversity(draft.study.universityId) : undefined;
+    const campusEmail = campusVerified ? draft.universityEmail.trim().toLowerCase() : null;
+    if (campusEmail) {
+      const taken = Object.values(sessionStore.getUsers()).find(
+        (entry) => (entry.campusEmail ?? '').toLowerCase() === campusEmail && entry.id !== session.user.id,
+      );
+      if (taken) {
+        throw new ApiError('CAMPUS_EMAIL_TAKEN', 'This college email is already used by another account.', 409);
+      }
+    }
     const user: SessionUser = {
       ...session.user,
       firstName: draft.firstName,
       lastName: draft.lastName,
       photoDataUrl: draft.photoDataUrl,
-      community: draft.community ?? 'general',
+      community: campusVerified ? 'university' : 'general',
       universityName: university?.shortName ?? null,
-      degreeLabel:
-        draft.community === 'university'
-          ? (DEGREE_OPTIONS.find((option) => option.value === draft.study.degreeId)?.label ?? null)
-          : null,
-      programmeLabel: draft.community === 'university' ? draft.study.programmeId : null,
-      academicYear: draft.community === 'university' ? draft.study.academicYear : null,
-      email: draft.community === 'university' ? draft.universityEmail : draft.generalEmail,
+      degreeLabel: null,
+      programmeLabel: null,
+      academicYear: null,
+      email: campusVerified ? campusEmail ?? session.user.email : draft.generalEmail || session.user.email,
       emailVerified: draft.emailVerified,
+      campusEmail,
+      campusVerified,
+      usualDestination: draft.usualDestination?.trim() || null,
       onboardingComplete: true,
     };
 
@@ -226,14 +252,34 @@ export const devAuthApi = {
       );
     }
 
+    const campusEmail = email.trim().toLowerCase();
+    const taken = Object.values(sessionStore.getUsers()).find(
+      (entry) => (entry.campusEmail ?? '').toLowerCase() === campusEmail && entry.id !== session.user.id,
+    );
+    if (taken) {
+      throw new ApiError('CAMPUS_EMAIL_TAKEN', 'This college email is already used by another account.', 409);
+    }
+
     const user: SessionUser = {
       ...session.user,
       community: 'university',
       universityName: university.shortName,
-      email: email.trim().toLowerCase(),
+      email: campusEmail,
       emailVerified: true,
+      campusEmail,
+      campusVerified: true,
     };
     return persistUser(user);
+  },
+
+  async setCommunity(community: 'university' | 'general'): Promise<AuthSession> {
+    await delay();
+    const session = sessionStore.getSession();
+    if (!session) throw new ApiError('UNAUTHORIZED', 'Sign in again to update your ride mode.', 401);
+    if (community === 'university' && !session.user.campusVerified) {
+      throw new ApiError('STUDENT_VERIFICATION_REQUIRED', 'Verify a campus email before switching to Student mode.', 409);
+    }
+    return persistUser({ ...session.user, community });
   },
 
   async deleteAccount(): Promise<void> {

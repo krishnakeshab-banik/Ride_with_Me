@@ -1,6 +1,8 @@
 import { Bell, Inbox } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { CustomizeRidesHost } from '@/components/home/CustomizeRidesHost';
+import { SearchSessionHost } from '@/components/matching/SearchSessionHost';
 import { Logo } from '@/components/brand/Logo';
 import { Avatar } from '@/components/ui/Avatar';
 import { useAuth } from '@/context/AuthContext';
@@ -116,6 +118,8 @@ export function AppLayout() {
         </main>
       </div>
       <AppNav variant="bottom" />
+      <CustomizeRidesHost />
+      <SearchSessionHost />
     </div>
   );
 }

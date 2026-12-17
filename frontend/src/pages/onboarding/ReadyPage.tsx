@@ -1,23 +1,35 @@
 import { Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PasskeyOffer } from '@/components/auth/PasskeyOffer';
 import { StepScreen } from '@/components/layout/StepScreen';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { CommunityBadge } from '@/components/ui/CommunityBadge';
 import { InfoBox } from '@/components/ui/InfoBox';
-import { ACADEMIC_YEAR_OPTIONS } from '@/constants/onboarding';
 import { useAuth } from '@/context/AuthContext';
 import { paths } from '@/routes/paths';
+import { authService } from '@/services/authService';
 
 export default function ReadyPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [offerPasskey, setOfferPasskey] = useState(false);
   const name = user ? `${user.firstName} ${user.lastName}`.trim() : 'Student';
-  const year = ACADEMIC_YEAR_OPTIONS.find((option) => option.value === user?.academicYear)?.label;
   const subtitle =
-    user?.community === 'university'
-      ? [user.universityName, user.degreeLabel, year].filter(Boolean).join(' · ')
-      : 'Email verified';
+    user?.community === 'university' ? (user.universityName ?? 'Student') : 'Normal mode';
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (!user?.onboardingComplete || !authService.passkeysSupported()) return;
+      if (await authService.hasRegisteredPasskey()) return;
+      if (active) setOfferPasskey(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user?.onboardingComplete]);
 
   return (
     <StepScreen
@@ -50,6 +62,7 @@ export default function ReadyPage() {
           ? 'You’re eligible for campus matching and compatible groups.'
           : 'Your email is confirmed. You are part of the wider Ride With Me community.'}
       </InfoBox>
+      {offerPasskey ? <PasskeyOffer onDone={() => setOfferPasskey(false)} /> : null}
     </StepScreen>
   );
 }

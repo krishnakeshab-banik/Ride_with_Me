@@ -19,7 +19,7 @@ export default function EmailOtpPage() {
 
   return (
     <VerificationCodeForm
-      progress={{ current: 10, total: ONBOARDING_STEPS }}
+      progress={{ current: 9, total: ONBOARDING_STEPS }}
       eyebrow={campus ? 'Campus verification' : 'Email verification'}
       title="Check your email."
       description={`We sent a six-digit code to ${email}.`}

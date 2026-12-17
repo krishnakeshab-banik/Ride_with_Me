@@ -25,9 +25,9 @@ export default function UniversityPage() {
     updateDraft({
       study: { ...draft.study, universityId: selected.id },
       community: 'university',
-      emailVerified: false,
+      emailVerified: draft.emailVerified,
     });
-    navigate(paths.signupStudy);
+    navigate(paths.signupCampusEmail);
   };
 
   return (
@@ -37,7 +37,7 @@ export default function UniversityPage() {
       icon={GraduationCap}
       eyebrow="Your campus"
       title="Where do you study?"
-      description="Use your campus community and discover students travelling your way."
+      description="Pick your college if you want campus matching later. You can skip this and stay on Normal mode."
       onSubmit={submit}
       footer={
         <>
@@ -45,14 +45,25 @@ export default function UniversityPage() {
             {selected ? `Continue with ${selected.shortName}` : 'Continue'}
           </Button>
           <Button
+            variant="secondary"
+            onClick={() => {
+              updateDraft({
+                study: { ...draft.study, universityId: '' },
+                community: 'general',
+              });
+              navigate(paths.signupPreferences);
+            }}
+          >
+            Skip for now
+          </Button>
+          <Button
             variant="text"
             onClick={() => {
               updateDraft({
                 study: { ...draft.study, universityId: OTHER_UNIVERSITY_ID },
                 community: 'general',
-                emailVerified: false,
               });
-              navigate(paths.signupCommunity);
+              navigate(paths.signupPreferences);
             }}
           >
             My university isn’t listed

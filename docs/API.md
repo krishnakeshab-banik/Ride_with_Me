@@ -18,6 +18,16 @@ Returns service status. No authentication.
 { "status": "ok", "service": "ride-with-me-api", "uptimeSeconds": 12, "timestamp": "2026-12-12T12:00:00.000Z" }
 ```
 
+## Ride mode and campus email
+
+`PATCH /auth/community` switches Normal and Student mode. Student mode requires a verified campus email. Each campus email can belong to only one account.
+
+`POST /auth/email-otp/request` with `community: "university"` checks the campus domain and rejects an email already used by another verified account.
+
+## Passkeys
+
+Passkey login and registration use the existing Supabase Auth session. The login page can start a passkey ceremony, and a signed-in student can save a passkey for later fingerprint, Face ID, Windows Hello or device PIN sign-in. Email OTP and Google remain available.
+
 ## Phase 1 — planned authentication endpoints
 
 These are the contracts the frontend is ready to call. They are **not implemented** until the APIs are provided.
@@ -46,17 +56,19 @@ These contracts match the home and discovery screens. They are not implemented u
 
 ## Matching
 
-These endpoints are implemented. They use the same eligibility rules for automatic search and manual browsing. A search result is returned only after the backend evaluates stored travel requests.
+These endpoints are implemented. Automatic search matches stored travel requests after the search stages finish. Browse lists only requests a traveller has shared while finding a partner, filtered by destination or pickup area.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/matching/travel-requests/me` | Read the signed-in student's saved travel request |
 | `POST` | `/matching/travel-requests` | Save the signed-in student's travel request |
-| `POST` | `/matching/searches` | Start an automatic partner search |
+| `PATCH` | `/matching/travel-requests/me/share` | Share or unshare the current request so browsers heading to the same location can find it |
+| `POST` | `/matching/searches` | Start an automatic partner search, or resume the active one |
+| `GET` | `/matching/searches/current` | Read the signed-in student's active search, if any |
 | `GET` | `/matching/searches/:searchId` | Read the current search state and any matches |
 | `POST` | `/matching/searches/:searchId/continue` | Keep searching for other compatible partners |
 | `POST` | `/matching/searches/:searchId/cancel` | Cancel the search |
-| `GET` | `/matching/partners` | Browse compatible travel requests |
+| `GET` | `/matching/partners` | Browse shared ride requests. Destination, pickup area, date and departure window are optional filters. |
 | `GET` | `/matching/partners/:requestId` | Read one partner profile |
 | `GET` | `/matching/invitations` | List sent and received invitations |
 | `POST` | `/matching/invitations` | Send a pending ride invitation |

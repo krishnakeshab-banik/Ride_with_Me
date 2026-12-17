@@ -13,12 +13,19 @@ interface OptionListProps<T extends string> {
   options: readonly OptionListItem<T>[];
   value: T | null;
   onChange: (value: T) => void;
+  compact?: boolean;
 }
 
 /** Vertical single-choice list with the radio treatment from the onboarding designs. */
-export function OptionList<T extends string>({ label, options, value, onChange }: OptionListProps<T>) {
+export function OptionList<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  compact = false,
+}: OptionListProps<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col gap-3">
+    <div role="radiogroup" aria-label={label} className={cn('flex flex-col', compact ? 'gap-2' : 'gap-3')}>
       {options.map((option) => {
         const isSelected = option.value === value;
         return (
@@ -29,7 +36,8 @@ export function OptionList<T extends string>({ label, options, value, onChange }
             aria-checked={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex min-h-14 items-center gap-3 rounded-control border px-4 py-3 text-left transition duration-150',
+              'flex items-center rounded-control border text-left transition duration-150',
+              compact ? 'min-h-12 gap-2.5 px-3 py-2' : 'min-h-14 gap-3 px-4 py-3',
               isSelected
                 ? 'border-primary bg-primary-soft'
                 : 'border-line bg-surface hover:border-primary-line hover:bg-primary-soft/40',
@@ -37,8 +45,10 @@ export function OptionList<T extends string>({ label, options, value, onChange }
           >
             {option.leading}
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium text-ink">{option.label}</span>
-              {option.description && <span className="block text-sm text-ink-muted">{option.description}</span>}
+              <span className={cn('block font-medium text-ink', compact ? 'text-sm' : 'text-base')}>{option.label}</span>
+              {option.description && (
+                <span className={cn('block text-ink-muted', compact ? 'text-xs' : 'text-sm')}>{option.description}</span>
+              )}
             </span>
             <span
               aria-hidden

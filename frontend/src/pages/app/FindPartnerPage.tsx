@@ -45,6 +45,9 @@ export default function FindPartnerPage() {
   const [request, setRequest] = useState<TravelRequestDraft | null>(null);
   const [ready, setReady] = useState(false);
   const [search, setSearch] = useState<MatchSearch | null>(null);
+  const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareNote, setShareNote] = useState<string>();
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -76,7 +79,13 @@ export default function FindPartnerPage() {
     const start = async () => {
       try {
         await matchingService.createTravelRequest(user, request);
-        const next = await matchingService.startSearch(user);
+        const saved = await matchingService.getMyTravelRequest();
+        if (!cancelled) setShared(Boolean(saved?.shared));
+        const current = await matchingService.getCurrentSearch();
+        const next =
+          current && current.status !== 'cancelled' && current.status !== 'expired' && current.status !== 'error'
+            ? current
+            : await matchingService.startSearch(user);
         if (!cancelled) setSearch(next);
       } catch (caught) {
         if (!cancelled) setError(toApiError(caught).message);
@@ -149,6 +158,23 @@ export default function FindPartnerPage() {
   const canContinue = Boolean(search && (status === 'no_matches' || status === 'match_found'));
   const canCancel = Boolean(search && status !== 'cancelled' && status !== 'expired');
   const matched = status === 'match_found' && candidates.length > 0;
+
+  const toggleShare = () => {
+    setSharing(true);
+    setError(undefined);
+    void matchingService
+      .shareTravelRequest(!shared)
+      .then((saved) => {
+        setShared(Boolean(saved.shared));
+        setShareNote(
+          saved.shared
+            ? 'Request shared. Browsers going to the same location can see it.'
+            : 'Request is no longer visible in Browse Partners.',
+        );
+      })
+      .catch((caught) => setError(toApiError(caught).message))
+      .finally(() => setSharing(false));
+  };
 
   return (
     <div className="flex flex-col gap-3 lg:h-full lg:overflow-hidden">
@@ -251,6 +277,15 @@ export default function FindPartnerPage() {
                 {formatTripDate(request.date)} · {formatTripTime(request.departure)} · {request.seats}{' '}
                 {request.seats === 1 ? 'seat' : 'seats'} · ±{request.flexibility} min
               </p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                {shared
+                  ? `Your request is shared. People browsing ${request.destination} can find you.`
+                  : 'Share this request so people browsing the same location can find you.'}
+              </p>
+              {shareNote ? <p className="mt-1 text-xs font-medium text-primary">{shareNote}</p> : null}
+              <Button className="mt-3 h-10 text-sm" loading={sharing} onClick={toggleShare}>
+                {shared ? 'Stop sharing request' : 'Share request'}
+              </Button>
             </section>
 
             {matched ? (
@@ -302,6 +337,9 @@ export default function FindPartnerPage() {
                   Continue Searching
                 </Button>
               )}
+              <Button className="h-10 text-sm" loading={sharing} onClick={toggleShare}>
+                {shared ? 'Stop sharing request' : 'Share request'}
+              </Button>
               <Button className="h-10 text-sm" variant="secondary" onClick={() => navigate(paths.appPartners)}>
                 Browse Partners
               </Button>

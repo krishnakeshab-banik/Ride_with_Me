@@ -6,6 +6,7 @@ import {
   requestEmailAuthOtp,
   requestEmailOtp,
   requestPhoneOtp,
+  updateCommunity,
   updateProfile,
   updateUniversityVerification,
   verifyEmailAuthOtp,
@@ -19,6 +20,7 @@ import {
   requestEmailAuthOtpSchema,
   requestEmailOtpSchema,
   requestPhoneOtpSchema,
+  updateCommunitySchema,
   updateProfileSchema,
   updateUniversityVerificationSchema,
   verifyEmailAuthOtpSchema,
@@ -32,7 +34,7 @@ authRouter.post('/otp/request', validate(requestPhoneOtpSchema), requestPhoneOtp
 authRouter.post('/otp/verify', validate(verifyPhoneOtpSchema), verifyPhoneOtp);
 authRouter.post('/email-login/request', validate(requestEmailAuthOtpSchema), requestEmailAuthOtp);
 authRouter.post('/email-login/verify', validate(verifyEmailAuthOtpSchema), verifyEmailAuthOtp);
-authRouter.post('/email-otp/request', validate(requestEmailOtpSchema), requestEmailOtp);
+authRouter.post('/email-otp/request', requireAuth, validate(requestEmailOtpSchema), requestEmailOtp);
 authRouter.post('/email-otp/verify', validate(verifyEmailOtpSchema), verifyEmailOtp);
 
 authRouter.get('/session', requireAuth, getSession);
@@ -44,4 +46,5 @@ authRouter.patch(
   validate(updateUniversityVerificationSchema),
   updateUniversityVerification,
 );
+authRouter.patch('/community', requireAuth, validate(updateCommunitySchema), updateCommunity);
 authRouter.delete('/account', requireAuth, deleteAccount);

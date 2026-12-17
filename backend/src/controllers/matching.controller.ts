@@ -28,6 +28,10 @@ export const syncRequester = (req: Request, res: Response) => {
   res.json({ request: matchingService.syncRequester(requester) });
 };
 
+export const shareTravelRequest = (req: Request, res: Response) => {
+  res.json({ request: matchingService.shareRequest(subjectOf(req), req.body?.shared !== false) });
+};
+
 export const createTravelRequest = (req: Request, res: Response) => {
   const requester = assertRequester(req);
   const request = matchingService.createRequest(requester, {
@@ -45,6 +49,10 @@ export const createTravelRequest = (req: Request, res: Response) => {
 export const startSearch = (req: Request, res: Response) => {
   const requester = assertRequester(req);
   res.status(201).json({ search: matchingService.startSearch(requester) });
+};
+
+export const getCurrentSearch = (req: Request, res: Response) => {
+  res.json({ search: matchingService.getCurrentSearch(subjectOf(req)) });
 };
 
 export const getSearch = (req: Request, res: Response) => {

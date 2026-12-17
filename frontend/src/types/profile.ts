@@ -4,6 +4,8 @@ export interface ProfileSettings {
   about: string;
   preferences: TravelPreferences;
   locations: SavedPlace[];
+  homePlace: SavedPlace | null;
+  customizeComplete: boolean;
   locationEnabled: boolean;
   notificationsEnabled: boolean;
 }

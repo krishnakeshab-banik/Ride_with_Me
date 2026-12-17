@@ -15,6 +15,8 @@ export const emptyProfileSettings = (): ProfileSettings => ({
   about: '',
   preferences: emptyPreferences(),
   locations: [],
+  homePlace: null,
+  customizeComplete: false,
   locationEnabled: false,
   notificationsEnabled: false,
 });
@@ -43,6 +45,8 @@ export const profileService = {
       ...saved,
       preferences: { ...emptyPreferences(), ...saved.preferences },
       locations: saved.locations ?? [],
+      homePlace: saved.homePlace ?? null,
+      customizeComplete: Boolean(saved.customizeComplete),
     };
   },
 
@@ -59,6 +63,7 @@ export const profileService = {
       ...current,
       preferences: draft.preferences,
       locations: draft.savedPlace ? [draft.savedPlace] : current.locations,
+      homePlace: draft.savedPlace ?? current.homePlace,
       locationEnabled: draft.notifications.locationEnabled,
       notificationsEnabled: draft.notifications.notificationsEnabled,
     });

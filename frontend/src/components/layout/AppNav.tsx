@@ -1,5 +1,6 @@
-import { Compass, Home, Inbox, MessageCircle, PanelLeftClose, PanelLeftOpen, Route, Search, UserRound, Users } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Compass, Home, Inbox, LogOut, MessageCircle, PanelLeftClose, PanelLeftOpen, Route, Search, UserRound, Users } from 'lucide-react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { paths } from '@/routes/paths';
 import { cn } from '@/utils/cn';
 
@@ -55,6 +56,13 @@ interface AppNavProps {
 
 export function AppNav({ variant, expanded = false, onToggle }: AppNavProps) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const signOut = () => {
+    logout();
+    navigate(paths.login, { replace: true });
+  };
 
   if (variant === 'bottom') {
     return (
@@ -148,6 +156,26 @@ export function AppNav({ variant, expanded = false, onToggle }: AppNavProps) {
         <div className={cn('mx-auto bg-line', expanded ? 'h-px w-full' : 'h-px w-6')} aria-hidden />
         {renderGroup('Journey', later)}
       </div>
+      <button
+        type="button"
+        onClick={signOut}
+        aria-label="Log out"
+        className={cn(
+          'group relative mt-3 flex items-center rounded-control font-semibold text-ink-muted outline-none transition hover:bg-primary-soft/70 hover:text-primary',
+          expanded ? 'gap-3 px-3 py-2.5 text-sm' : 'mx-auto size-11 justify-center',
+        )}
+      >
+        <LogOut className="size-5 shrink-0" aria-hidden />
+        {expanded ? <span>Log out</span> : null}
+        {!expanded && (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-[calc(100%+0.7rem)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-control bg-ink px-2.5 py-1.5 text-xs font-semibold text-on-ink opacity-0 shadow-sm transition group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            Log out
+          </span>
+        )}
+      </button>
       {onToggle && (
         <button
           type="button"

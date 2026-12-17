@@ -77,7 +77,7 @@ export default function ProfilePage() {
           <ActionRow
             icon={UserRound}
             title="Edit Profile"
-            description={general ? 'Name, photo and about you' : 'Name, photo and academic details'}
+            description="Name, photo and about you"
             onClick={() => navigate(paths.appProfileEdit)}
           />
           <ActionRow

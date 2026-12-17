@@ -13,6 +13,9 @@ export interface UserDocument {
   academicYear: 'year-1' | 'year-2' | 'year-3' | 'year-4' | null;
   email: string;
   emailVerified: boolean;
+  campusEmail: string | null;
+  campusVerified: boolean;
+  usualDestination: string | null;
   onboardingComplete: boolean;
   preferences?: Record<string, unknown>;
   savedPlace?: Record<string, unknown> | null;
@@ -35,6 +38,9 @@ const userSchema = new Schema<UserDocument>(
     academicYear: { type: String, enum: ['year-1', 'year-2', 'year-3', 'year-4', null], default: null },
     email: { type: String, default: '' },
     emailVerified: { type: Boolean, default: false },
+    campusEmail: { type: String, default: null, index: true, sparse: true },
+    campusVerified: { type: Boolean, default: false },
+    usualDestination: { type: String, default: null },
     onboardingComplete: { type: Boolean, default: false },
     preferences: { type: Schema.Types.Mixed },
     savedPlace: { type: Schema.Types.Mixed, default: null },

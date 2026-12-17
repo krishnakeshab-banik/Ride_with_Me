@@ -5,11 +5,13 @@ import {
   cancelSearch,
   continueSearch,
   createTravelRequest,
+  shareTravelRequest,
   declineInvitation,
   getInvitation,
   getMyTravelRequest,
   getPartner,
   syncRequester,
+  getCurrentSearch,
   getSearch,
   listInvitations,
   sendInvitation,
@@ -33,7 +35,9 @@ matchingRouter.use(requireAuth);
 matchingRouter.get('/travel-requests/me', getMyTravelRequest);
 matchingRouter.patch('/travel-requests/me', validate(startSearchSchema), syncRequester);
 matchingRouter.post('/travel-requests', validate(createRequestSchema), createTravelRequest);
+matchingRouter.patch('/travel-requests/me/share', shareTravelRequest);
 matchingRouter.post('/searches', validate(startSearchSchema), startSearch);
+matchingRouter.get('/searches/current', getCurrentSearch);
 matchingRouter.get('/searches/:searchId', validate(searchParamsSchema, 'params'), getSearch);
 matchingRouter.post('/searches/:searchId/continue', validate(searchParamsSchema, 'params'), continueSearch);
 matchingRouter.post('/searches/:searchId/cancel', validate(searchParamsSchema, 'params'), cancelSearch);

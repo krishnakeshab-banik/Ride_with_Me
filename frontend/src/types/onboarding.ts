@@ -57,6 +57,7 @@ export interface OnboardingDraft {
   emailVerified: boolean;
   preferences: TravelPreferences;
   savedPlace: SavedPlace | null;
+  usualDestination: string;
   notifications: NotificationSettings;
 }
 
@@ -73,10 +74,14 @@ export interface SessionUser {
   academicYear: AcademicYear | null;
   email: string;
   emailVerified: boolean;
+  campusEmail: string | null;
+  campusVerified: boolean;
+  usualDestination: string | null;
   onboardingComplete: boolean;
 }
 
 export interface AuthSession {
   token: string;
+  refreshToken?: string;
   user: SessionUser;
 }

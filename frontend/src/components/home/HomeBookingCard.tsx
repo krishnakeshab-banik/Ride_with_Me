@@ -150,7 +150,7 @@ export function HomeBookingCard({
         </Button>
       </div>
       <p className="mt-2 text-xs text-ink-muted">
-        Find a Partner starts an automatic search. Browse Partners lets you review available students yourself.
+        Find a Partner starts an automatic search. Browse Partners lets you pick an area and see who is looking for a ride.
       </p>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">

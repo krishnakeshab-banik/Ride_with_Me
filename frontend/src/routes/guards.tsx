@@ -1,6 +1,7 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useOnboarding } from '@/context/OnboardingContext';
+import { isSafeReturnPath, peekReturnPath } from '@/utils/returnPath';
 import { paths } from './paths';
 
 export function RequirePhoneVerified() {
@@ -18,6 +19,10 @@ export function RequireCompletedOnboarding() {
 
 export function RedirectIfAuthenticated() {
   const { user } = useAuth();
-  if (user?.onboardingComplete) return <Navigate to={paths.app} replace />;
+  const [searchParams] = useSearchParams();
+  if (user?.onboardingComplete) {
+    const next = searchParams.get('next') || peekReturnPath();
+    return <Navigate to={isSafeReturnPath(next) ? next : paths.app} replace />;
+  }
   return <Outlet />;
 }

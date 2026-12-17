@@ -21,5 +21,6 @@ export const emptyDraft = (): OnboardingDraft => ({
     matchPreference: 'campus-verified',
   },
   savedPlace: null,
+  usualDestination: '',
   notifications: { locationEnabled: false, notificationsEnabled: false },
 });

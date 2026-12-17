@@ -1,3 +1,7 @@
+import {
+  browserSupportsWebAuthn,
+  browserSupportsWebAuthnAutofill,
+} from '@simplewebauthn/browser';
 import { env } from '@/config/env';
 import { apiClient } from '@/services/apiClient';
 import { ApiError } from '@/services/ApiError';
@@ -8,15 +12,49 @@ import { supabase } from '@/services/supabaseClient';
 import { tokenStorage } from '@/services/tokenStorage';
 import type { AuthSession, OnboardingDraft } from '@/types/onboarding';
 import type { ProfileUpdate } from '@/types/profile';
+import { mapPasskeyError } from '@/utils/passkeyErrors';
 
-const persistSession = (session: AuthSession): AuthSession => {
-  tokenStorage.set(session.token);
-  sessionStore.setSession(session);
-  return session;
+const persistSession = async (session: AuthSession): Promise<AuthSession> => {
+  const previous = sessionStore.getSession();
+  const next: AuthSession = {
+    ...session,
+    refreshToken: session.refreshToken ?? previous?.refreshToken,
+  };
+  tokenStorage.set(next.token);
+  sessionStore.setSession(next);
+  if (supabase && next.refreshToken) {
+    await supabase.auth.setSession({
+      access_token: next.token,
+      refresh_token: next.refreshToken,
+    });
+  }
+  return next;
+};
+
+const ensureSupabaseSession = async () => {
+  if (!supabase) {
+    throw new ApiError('SUPABASE_NOT_CONFIGURED', 'Supabase client is not configured.', 500);
+  }
+  const current = sessionStore.getSession();
+  if (!current?.token || !current.refreshToken) {
+    throw new ApiError('PASSKEY_SESSION_REQUIRED', 'Sign in with email or Google before adding a passkey.', 401);
+  }
+  const { error } = await supabase.auth.setSession({
+    access_token: current.token,
+    refresh_token: current.refreshToken,
+  });
+  if (error) throw mapPasskeyError(error, 'Could not start passkey setup. Sign in again.');
 };
 
 export const authService = {
   getSession: (): AuthSession | null => sessionStore.getSession(),
+
+  passkeysSupported: () => typeof window !== 'undefined' && browserSupportsWebAuthn(),
+
+  async passkeyAutofillSupported(): Promise<boolean> {
+    if (!authService.passkeysSupported()) return false;
+    return browserSupportsWebAuthnAutofill();
+  },
 
   async requestPhoneOtp(phone: string, purpose: 'signup' | 'login'): Promise<void> {
     if (env.useMockApi) return devAuthApi.requestPhoneOtp(phone, purpose);
@@ -24,7 +62,7 @@ export const authService = {
   },
 
   async verifyPhoneOtp(phone: string, code: string): Promise<AuthSession> {
-    if (env.useMockApi) return devAuthApi.verifyPhoneOtp(phone, code);
+    if (env.useMockApi) return persistSession(await devAuthApi.verifyPhoneOtp(phone, code));
     const { data } = await apiClient.post<AuthSession>('/auth/otp/verify', { phone, code });
     return persistSession(data);
   },
@@ -35,7 +73,7 @@ export const authService = {
   },
 
   async verifyEmailAuthOtp(email: string, code: string): Promise<AuthSession> {
-    if (env.useMockApi) return devAuthApi.verifyEmailAuthOtp(email, code);
+    if (env.useMockApi) return persistSession(await devAuthApi.verifyEmailAuthOtp(email, code));
     const { data } = await apiClient.post<AuthSession>('/auth/email-login/verify', { email, code });
     return persistSession(data);
   },
@@ -72,7 +110,80 @@ export const authService = {
     }
     tokenStorage.set(data.session.access_token);
     const response = await apiClient.get<AuthSession>('/auth/session');
-    return persistSession(response.data);
+    return persistSession({
+      ...response.data,
+      refreshToken: data.session.refresh_token,
+    });
+  },
+
+  async signInWithPasskey(options?: {
+    mediation?: CredentialMediationRequirement;
+    signal?: AbortSignal;
+  }): Promise<AuthSession> {
+    if (env.useMockApi) {
+      throw new ApiError('MOCK_MODE', 'Passkey sign-in requires the live authentication service.', 400);
+    }
+    if (!supabase) {
+      throw new ApiError('SUPABASE_NOT_CONFIGURED', 'Supabase client is not configured.', 500);
+    }
+    if (!authService.passkeysSupported()) {
+      throw new ApiError(
+        'PASSKEY_UNSUPPORTED',
+        'This device or browser does not support passkeys. Use email or Google instead.',
+        400,
+      );
+    }
+
+    const credentials = {
+      options: {
+        ...(options?.mediation ? { mediation: options.mediation } : {}),
+        ...(options?.signal ? { signal: options.signal } : {}),
+      },
+    };
+
+    let result = await supabase.auth.signInWithPasskey(credentials);
+    if (result.error && /webauthn_challenge_expired|challenge expired/i.test(`${result.error.code ?? ''} ${result.error.message}`)) {
+      result = await supabase.auth.signInWithPasskey(credentials);
+    }
+    const { data, error } = result;
+    if (error || !data.session?.access_token) {
+      throw mapPasskeyError(error, 'Could not sign in with a passkey. Try email or Google instead.');
+    }
+
+    tokenStorage.set(data.session.access_token);
+    const response = await apiClient.get<AuthSession>('/auth/session');
+    return persistSession({
+      ...response.data,
+      refreshToken: data.session.refresh_token,
+    });
+  },
+
+  async registerPasskey(): Promise<void> {
+    if (env.useMockApi) {
+      throw new ApiError('MOCK_MODE', 'Passkey setup requires the live authentication service.', 400);
+    }
+    if (!authService.passkeysSupported()) {
+      throw new ApiError(
+        'PASSKEY_UNSUPPORTED',
+        'This device or browser does not support passkeys.',
+        400,
+      );
+    }
+    await ensureSupabaseSession();
+    const { error } = await supabase!.auth.registerPasskey();
+    if (error) throw mapPasskeyError(error, 'Could not save a passkey on this device.');
+  },
+
+  async hasRegisteredPasskey(): Promise<boolean> {
+    if (env.useMockApi || !supabase) return false;
+    try {
+      await ensureSupabaseSession();
+      const { data, error } = await supabase.auth.passkey.list();
+      if (error) return false;
+      return (data?.length ?? 0) > 0;
+    } catch {
+      return false;
+    }
   },
 
   async requestEmailOtp(
@@ -90,24 +201,30 @@ export const authService = {
   },
 
   async completeOnboarding(draft: OnboardingDraft): Promise<AuthSession> {
-    if (env.useMockApi) return devAuthApi.completeOnboarding(draft);
+    if (env.useMockApi) return persistSession(await devAuthApi.completeOnboarding(draft));
     const { data } = await apiClient.post<AuthSession>('/auth/onboarding/complete', draft);
     sessionStore.clearDraft();
     return persistSession(data);
   },
 
   async updateProfile(update: ProfileUpdate): Promise<AuthSession> {
-    if (env.useMockApi) return devAuthApi.updateProfile(update);
+    if (env.useMockApi) return persistSession(await devAuthApi.updateProfile(update));
     const { data } = await apiClient.patch<AuthSession>('/auth/profile', update);
     return persistSession(data);
   },
 
   async updateUniversityVerification(universityId: string, email: string): Promise<AuthSession> {
-    if (env.useMockApi) return devAuthApi.updateUniversityVerification(universityId, email);
+    if (env.useMockApi) return persistSession(await devAuthApi.updateUniversityVerification(universityId, email));
     const { data } = await apiClient.patch<AuthSession>('/auth/university-verification', {
       universityId,
       email,
     });
+    return persistSession(data);
+  },
+
+  async setCommunity(community: 'university' | 'general'): Promise<AuthSession> {
+    if (env.useMockApi) return persistSession(await devAuthApi.setCommunity(community));
+    const { data } = await apiClient.patch<AuthSession>('/auth/community', { community });
     return persistSession(data);
   },
 
@@ -117,6 +234,7 @@ export const authService = {
     tokenStorage.clear();
     sessionStore.clearSession();
     sessionStore.clearDraft();
+    if (supabase) await supabase.auth.signOut();
   },
 
   logout(): void {

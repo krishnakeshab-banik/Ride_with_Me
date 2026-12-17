@@ -7,7 +7,7 @@ import { initSocketServer } from './realtime/socket';
 const start = async () => {
   await connectDb();
   const app = createApp();
-  const server = http.createServer(app);
+  const server = http.createServer({ maxHeaderSize: 262144 }, app);
   initSocketServer(server);
 
   server.listen(env.PORT, () => {

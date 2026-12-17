@@ -14,7 +14,7 @@ import type {
   TravelRequestRecord,
 } from './matching.types';
 
-const SEARCH_TTL_MS = 120_000;
+const SEARCH_TTL_MS = 8 * 60_000;
 const STAGE_MS = 800;
 
 const runningStatuses: SearchStatus[] = [
@@ -116,14 +116,31 @@ export const matchingService = {
       flexibilityMinutes: input.flexibilityMinutes,
       seats: input.seats,
       transport: input.transport,
-      createdAt: Date.now(),
+      shared: existing?.shared ?? false,
+      createdAt: existing?.createdAt ?? Date.now(),
     };
     return matchingStore.saveRequest(record);
+  },
+
+  shareRequest(userId: string, shared = true) {
+    const request = matchingStore.requestForUser(userId);
+    if (!request) throw AppError.badRequest('Create a travel request before sharing it.');
+    return matchingStore.saveRequest({ ...request, shared });
+  },
+
+  getCurrentSearch(userId: string) {
+    const existing = matchingStore.latestSearchForUser(userId);
+    if (!existing) return null;
+    return refreshSearch(existing);
   },
 
   startSearch(profile: RequesterProfile) {
     const request = matchingStore.requestForUser(profile.id);
     if (!request) throw AppError.badRequest('Create a travel request before searching for a partner.');
+    const existing = matchingStore.latestSearchForUser(profile.id);
+    if (existing && existing.requestId === request.id && existing.status !== 'cancelled' && existing.status !== 'expired' && existing.status !== 'error') {
+      return refreshSearch(existing);
+    }
     const now = Date.now();
     const search: MatchSearch = {
       id: randomUUID(),
@@ -189,18 +206,15 @@ export const matchingService = {
   },
 
   browse(userId: string, filters: BrowseFilters) {
-    const requester = matchingStore.requestForUser(userId);
-    if (!requester) throw AppError.badRequest('Create a travel request before browsing partners.');
+    const requester = matchingStore.requestForUser(userId) ?? null;
     return browsePartners(requester, matchingStore.listRequests(), filters, userId);
   },
 
   getPartner(requestId: string, viewerId: string) {
     const candidate = matchingStore.getRequest(requestId);
     if (!candidate || candidate.userId === viewerId) throw AppError.notFound('Travel partner not found.');
-    const requester = matchingStore.requestForUser(viewerId);
-    const [partner] = browsePartners(requester ?? null, [candidate], {}, viewerId);
-    if (!partner) throw AppError.notFound('This traveller does not match your current request.');
-    return partner;
+    const requester = matchingStore.requestForUser(viewerId) ?? null;
+    return toCandidate(requester, candidate);
   },
 
   sendInvitation(fromUserId: string, toRequestId: string) {

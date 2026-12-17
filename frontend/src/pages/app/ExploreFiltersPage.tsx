@@ -2,12 +2,47 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BackButton } from '@/components/layout/BackButton';
 import { Button } from '@/components/ui/Button';
-import { SelectField } from '@/components/ui/SelectField';
+import { FilterChip } from '@/components/ui/FilterChip';
 import { TextField } from '@/components/ui/TextField';
 import { paths } from '@/routes/paths';
 import { discoveryService } from '@/services/discoveryService';
 import { matchingService } from '@/services/matchingService';
 import type { ExploreFilters } from '@/types/discovery';
+
+const TIME_WINDOWS = [
+  { value: '', label: 'Any time' },
+  { value: 'morning', label: 'Morning' },
+  { value: 'afternoon', label: 'Afternoon' },
+  { value: 'evening', label: 'Evening' },
+  { value: 'night', label: 'Night' },
+] as const;
+
+const DISTANCES = [
+  { value: '', label: 'Any distance' },
+  { value: 'within-1km', label: 'Nearby pickup' },
+  { value: 'within-2km', label: 'Within campus area' },
+] as const;
+
+const COMMUNITIES = [
+  { value: '', label: 'Any community' },
+  { value: 'university', label: 'University verified' },
+  { value: 'compatible', label: 'Same campus' },
+  { value: 'general', label: 'Normal community' },
+] as const;
+
+const TRANSPORTS = [
+  { value: '', label: 'Any transport' },
+  { value: 'shared-cab', label: 'Shared cab' },
+  { value: 'auto', label: 'Auto' },
+  { value: 'metro', label: 'Metro' },
+] as const;
+
+const todayIso = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+};
 
 const readFilters = (params: URLSearchParams): ExploreFilters => ({
   ...discoveryService.emptyExploreFilters(),
@@ -36,6 +71,13 @@ const toParams = (filters: ExploreFilters) => {
   return params;
 };
 
+const communityForBrowse = (community: string) => {
+  if (community === 'university') return 'verified' as const;
+  if (community === 'compatible') return 'university' as const;
+  if (community === 'general') return 'general' as const;
+  return '' as const;
+};
+
 export default function ExploreFiltersPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -47,10 +89,12 @@ export default function ExploreFiltersPage() {
       .browse({
         query: filters.query,
         destination: filters.destination,
-        date: filters.date,
+        date: filters.todayOnly ? todayIso() : filters.date,
         departure: '',
+        departureWindow: filters.departureWindow,
         pickup: '',
-        community: filters.community === 'university' ? 'verified' : filters.community === 'compatible' ? '' : '',
+        pickupDistance: filters.pickupDistance,
+        community: communityForBrowse(filters.community),
         seats: '',
         transport: filters.transport,
         sort: 'compatibility',
@@ -60,76 +104,117 @@ export default function ExploreFiltersPage() {
   }, [filters]);
 
   const update = (patch: Partial<ExploreFilters>) => setFilters((current) => ({ ...current, ...patch }));
+  const activeCount = [
+    filters.destination,
+    filters.date,
+    filters.departureWindow,
+    filters.pickupDistance,
+    filters.community,
+    filters.transport,
+    filters.todayOnly,
+  ].filter(Boolean).length;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 pb-8">
       <div className="flex items-center gap-3">
         <BackButton onClick={() => navigate(`${paths.appExplore}?${params.toString()}`)} />
         <div>
           <h1 className="text-2xl font-bold">Explore Filters</h1>
           <p className="text-sm text-ink-muted">
-            {Object.values(filters).filter(Boolean).length} filters · {count} travel requests
+            {activeCount} filters · {count} travel {count === 1 ? 'request' : 'requests'}
           </p>
         </div>
       </div>
 
-      <div className="rise-in flex flex-col gap-4 rounded-card bg-surface p-4 shadow-sm sm:p-5">
+      <div className="rise-in flex flex-col gap-5 rounded-card bg-surface p-4 shadow-sm sm:p-5">
         <TextField
           label="Destination"
           value={filters.destination}
           onChange={(event) => update({ destination: event.target.value })}
           placeholder="CSMIA Terminal 2"
         />
-        <TextField
-          label="Date"
-          type="date"
-          value={filters.date}
-          onChange={(event) => update({ date: event.target.value, todayOnly: false })}
-        />
-        <SelectField
-          label="Departure time"
-          value={filters.departureWindow}
-          onChange={(departureWindow) => update({ departureWindow })}
-          placeholder="Any time"
-          options={[
-            { value: 'afternoon', label: '5:00 PM – 6:00 PM' },
-            { value: 'evening', label: '6:00 PM – 8:00 PM' },
-          ]}
-        />
-        <SelectField
-          label="Pickup distance"
-          value={filters.pickupDistance}
-          onChange={(pickupDistance) => update({ pickupDistance, withinOneKm: pickupDistance === 'within-1km' })}
-          placeholder="Any distance"
-          options={[
-            { value: 'within-1km', label: 'Within 1 km' },
-            { value: 'within-2km', label: 'Within 2 km' },
-          ]}
-        />
-        <SelectField
-          label="Community or university"
-          value={filters.community}
-          onChange={(community) => update({ community })}
-          placeholder="Any community"
-          options={[
-            { value: 'university', label: 'University verified' },
-            { value: 'compatible', label: 'IIT Bombay and compatible communities' },
-          ]}
-        />
-        <SelectField
-          label="Transport preference"
-          value={filters.transport}
-          onChange={(transport) => update({ transport })}
-          placeholder="Any transport"
-          options={[
-            { value: 'shared-cab', label: 'Shared cab' },
-            { value: 'auto', label: 'Auto' },
-            { value: 'metro', label: 'Metro' },
-          ]}
-        />
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Date</p>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <FilterChip active={filters.todayOnly} onClick={() => update({ todayOnly: true, date: todayIso() })}>
+              Today
+            </FilterChip>
+            <FilterChip active={!filters.todayOnly && !filters.date} onClick={() => update({ todayOnly: false, date: '' })}>
+              Any date
+            </FilterChip>
+          </div>
+          <TextField
+            label="Choose a date"
+            type="date"
+            value={filters.date}
+            onChange={(event) => update({ date: event.target.value, todayOnly: false })}
+          />
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Departure time</p>
+          <div className="flex flex-wrap gap-2">
+            {TIME_WINDOWS.map((option) => (
+              <FilterChip
+                key={option.value || 'any-time'}
+                active={filters.departureWindow === option.value}
+                onClick={() => update({ departureWindow: option.value })}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Pickup distance</p>
+          <div className="flex flex-wrap gap-2">
+            {DISTANCES.map((option) => (
+              <FilterChip
+                key={option.value || 'any-distance'}
+                active={filters.pickupDistance === option.value}
+                onClick={() => update({ pickupDistance: option.value, withinOneKm: option.value === 'within-1km' })}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Community</p>
+          <div className="flex flex-wrap gap-2">
+            {COMMUNITIES.map((option) => (
+              <FilterChip
+                key={option.value || 'any-community'}
+                active={filters.community === option.value}
+                onClick={() => update({ community: option.value })}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-ink">Transport preference</p>
+          <div className="flex flex-wrap gap-2">
+            {TRANSPORTS.map((option) => (
+              <FilterChip
+                key={option.value || 'any-transport'}
+                active={filters.transport === option.value}
+                onClick={() => update({ transport: option.value })}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
         <button
           type="button"
-          className="text-sm font-semibold text-primary"
+          className="text-left text-sm font-semibold text-primary"
           onClick={() => setFilters(discoveryService.emptyExploreFilters())}
         >
           Reset filters
@@ -137,7 +222,7 @@ export default function ExploreFiltersPage() {
       </div>
 
       <Button withArrow onClick={() => navigate(`${paths.appExplore}?${toParams(filters).toString()}`)}>
-        Show {count} travel requests
+        Show {count} travel {count === 1 ? 'request' : 'requests'}
       </Button>
     </div>
   );

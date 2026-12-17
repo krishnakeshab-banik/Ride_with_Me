@@ -1,10 +1,13 @@
-import { Ban, Bell, CircleHelp, FileText, Lock, MapPin, Palette, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Ban, Bell, CircleHelp, FileText, Fingerprint, Lock, MapPin, Palette, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { ActionRow } from '@/components/ui/ActionRow';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { paths } from '@/routes/paths';
+import { toApiError } from '@/services/ApiError';
+import { authService } from '@/services/authService';
 import { profileService } from '@/services/profileService';
 import { APP_THEMES } from '@/types/theme';
 
@@ -12,6 +15,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme } = useTheme();
+  const [passkeyStatus, setPasskeyStatus] = useState<string>();
   if (!user) return null;
   const settings = profileService.getSettings(user.id);
   const themeName = APP_THEMES.find((item) => item.id === theme)?.name ?? 'White and orange';
@@ -43,12 +47,23 @@ export default function SettingsPage() {
           onClick={() => navigate(paths.appProfilePersonal)}
         />
         <ActionRow
+          icon={Fingerprint}
+          title="Passkey sign-in"
+          description={passkeyStatus ?? 'Use fingerprint, Face ID, Windows Hello or a device PIN next time'}
+          onClick={() => {
+            void authService
+              .registerPasskey()
+              .then(() => setPasskeyStatus('Passkey saved on this device'))
+              .catch((caught) => setPasskeyStatus(toApiError(caught).message));
+          }}
+        />
+        <ActionRow
           icon={ShieldCheck}
           title="University verification"
           description={
-            user.community === 'university'
+            user.campusVerified
               ? `${user.universityName ?? 'Campus'} · Verified campus identity`
-              : 'Verify a campus email to add a university badge'
+              : 'Optional. Verify a campus email to use Student mode'
           }
           onClick={() => navigate(paths.appProfileVerification)}
         />
